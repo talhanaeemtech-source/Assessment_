@@ -12,8 +12,10 @@ Budget: 16 h. Times are estimates of focused working time.
 | 2026-12-05 | Decisions OD-1..5 | 0.25 h | Ranking reworked: No Travel → ineligible (not a criterion); eligible routes follow RK-1..4 exactly. Boundary-to-PDF traceability table, route method and missing-data visibility documented. |
 | 2026-12-05 | M3 Providers | 1.5 h | Shared HTTPX layer (timeouts, one retry on 502/503/504 or transport errors, typed error mapping, key in header only). ORS `driving-hgv`: native alternatives ≤100 km with fallback on rejection; otherwise primary + left/right via points (`continue_straight`), each validated (geometry, >0 distance/duration, ≤1.5× detour, <85% overlap). Via failures are soft. ORS autocomplete geocoder. Open-Meteo batches of 100, unit verification, nulls preserved, failed batches → Unknown with a warning. 49 provider tests (respx, no network); 5/5 safeguard mutants caught. Totals: 183 tests, ruff, mypy strict: pass. |
 
-**Used:** 5.25 h · **Remaining:** 10.75 h
+| 2026-12-05 | M3 live verification | 0.75 h | Key moved from tracked `.env.example` to git-ignored `.env` (never committed). Found `api.openrouteservice.org` retired (410) → migrated to `api.heigit.org` paths; fixed 406 by accepting `application/geo+json`. Removed `continue_straight` (34 s → 0.4 s per via request). Added halved-offset retry for unroutable via points. Live: geocoding OK; Chicago→Denver 3 routes in 1.5 s; Dallas→Atlanta 2; LA→Phoenix 1 (desert, documented); Open-Meteo 42 locations × 70 h in 2 s; ORS codes 2004/2010 confirmed. 185 tests, ruff, mypy: pass. |
+
+**Used:** 6.0 h · **Remaining:** 10.0 h
 
 ## Blockers / pending decisions
 - OD-1..OD-5 approved 2026-12-05 (see IMPLEMENTATION_PLAN.md §Decisions). Ranking changed: No Travel → ineligible, not a criterion.
-- ORS key: candidate is configuring `backend/.env`. Needed for M4's live check (via-point snap radius and ORS error codes are assumptions until then).
+- ORS key configured in `backend/.env`; live calls verified.

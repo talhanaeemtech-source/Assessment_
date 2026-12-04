@@ -10,6 +10,10 @@ This file covers provider, platform and modelling limitations.
 |---------|--------|--------|
 | The public API restricts **alternative routes to trips ≤ 100 km**, with at most 3 alternatives. | [ORS API restrictions](https://openrouteservice.org/restrictions/) | **High.** Most truck trips are longer than 100 km, so native alternatives will usually be unavailable. See R-1. |
 | Avoid-area routing is limited to 150 km. | same | Rules out `avoid_polygons` as a general way to derive alternatives. |
+| **`api.openrouteservice.org` was retired on 2026-11-24** (410 Gone). The API now lives at `api.heigit.org` (`/openrouteservice/v2/...`, geocoding at `/pelias/v1/...`), with the same keys. | Live 410 page; [ORS forum](https://ask.openrouteservice.org/t/deprecating-api-openrouteservice-org-in-favour-of-api-heigit-org/7912) | Base URL and paths updated. |
+| The GeoJSON directions endpoint returns 406 (code 2007) unless `Accept` allows `application/geo+json`. | Live call | Header set and tested. |
+| Error codes confirmed live: 2004 = limits exceeded (100 km for alternatives, 6,000 km max route); 2010 = no routable point. | Live calls | Matches adapter mapping. |
+| Free-tier quota seen in headers: `x-ratelimit-limit: 2000` (per day). | Live call | About 650 long-trip analyses/day at 3 calls each. |
 | `driving-hgv` routes over long distances (thousands of km); max 50 waypoints. | ORS docs / forum | The primary HGV route is fine for long trips. |
 | HGV restrictions depend on OpenStreetMap tagging, and no vehicle dimensions are sent. | ORS forum | Disclosed: the routes are HGV-profile routes, not permit-verified routes. |
 | Free tier: daily and per-minute quotas per key. | ORS dashboard | Bounded calls per analysis; 429 is mapped to a clear error. To be confirmed on the candidate's key dashboard. |
@@ -38,22 +42,35 @@ long trips without inventing geometry:
    the origin→destination bearing, once to the left and once to the right. The offset is 12% of the
    primary distance, clamped to 8–50 mi. Each side is calculated independently.
 4. **Via routes.** For each via point, make one ORS `driving-hgv` request: origin → via → destination,
-   with `continue_straight` so ORS does not U-turn at the via point. ORS may snap the via point to the
-   nearest routable road within a bounded radius.
+   The via point snaps to the nearest routable road within 15 km. `continue_straight` is **not** used:
+   measured live, it disables ORS's fast routing (34 s vs 0.4 s per request). An out-and-back spur to the
+   via point mostly overlaps the primary route, so the duplicate and detour checks reject it.
 5. **Validate** each via route:
    - geometry has at least 2 distinct vertices, with distance and duration > 0;
    - distance ≤ 1.5 × the primary distance (rejects implausible detours);
    - not a near-duplicate: < 85% of its length lies within ~0.7 mi of an already accepted route.
-6. **Fail softly.** A failed via request (no route, timeout, rate limit, bad response) or a rejected route
+6. **Retry closer when no road is nearby.** If ORS reports no routable point near a via point (code
+   2010), retry once at half the offset. Timeouts and other failures are not retried this way, so a long
+   trip costs at most 5 ORS calls.
+7. **Fail softly.** A failed via request (no route, timeout, rate limit, bad response) or a rejected route
    is dropped and noted in the warnings. The analysis continues with the routes that remain. Only a failed
    primary request fails the analysis.
-7. **Label** each route `primary`, `native_alternative` or `via_point_alternative`. The UI shows the
+8. **Label** each route `primary`, `native_alternative` or `via_point_alternative`. The UI shows the
    source and states when fewer than 3 distinct routes were found.
 
 Limitations: via-point routes are *forced* through a corridor. They are real HGV routes, but not
 necessarily what a dispatcher would choose. On sparse road networks both via points may snap back onto the
-primary corridor and be rejected as duplicates, leaving 1–2 routes. Each long trip costs up to 3 ORS
+primary corridor and be rejected as duplicates, leaving 1–2 routes. Each long trip costs 3–5 ORS
 directions calls.
+
+Live results (2026-12-05, free tier):
+
+| Trip | Distinct routes | Notes |
+|------|-----------------|-------|
+| Chicago → Denver (1,001 mi) | 3 | Alternatives run about 170–190 mi on different roads; analysis took 1.5 s |
+| Dallas → Atlanta | 2 | One via route was rejected as a duplicate (it rejoined the primary corridor) |
+| Chicago → O'Hare (18 mi) | 2 | Native alternatives; ORS's third alternative was a duplicate |
+| Los Angeles → Phoenix (373 mi) | 1 | Both via points sit in roadless desert. ORS cannot snap them even at a 50 km radius, and `radiuses: -1` is capped at 350 m server-side. Reported honestly as 1 route. |
 
 ## 3. Technical risks and mitigations
 

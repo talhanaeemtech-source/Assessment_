@@ -22,7 +22,7 @@ class OrsGeocodingProvider:
         self, *, api_key: str, base_url: str, client: httpx.Client, countries: str = ""
     ) -> None:
         self._api_key = api_key
-        self._url = f"{base_url.rstrip('/')}/geocode/autocomplete"
+        self._url = f"{base_url.rstrip('/')}/pelias/v1/autocomplete"
         self._client = client
         self._countries = countries
 

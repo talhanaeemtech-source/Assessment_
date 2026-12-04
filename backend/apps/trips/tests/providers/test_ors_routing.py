@@ -19,7 +19,7 @@ from apps.trips.domain.models import Coordinate
 from apps.trips.providers.routing.ors_provider import OrsRoutingProvider
 
 BASE = "https://ors.test"
-URL = f"{BASE}/v2/directions/driving-hgv/geojson"
+URL = f"{BASE}/openrouteservice/v2/directions/driving-hgv/geojson"
 KEY = "secret-test-key"
 CHICAGO = Coordinate(41.8781, -87.6298)
 DENVER = Coordinate(39.7392, -104.9903)
@@ -94,7 +94,7 @@ def test_long_trip_uses_primary_plus_left_and_right_via_routes(provider):
     for call in route.calls[1:]:
         body = json.loads(call.request.content)
         assert len(body["coordinates"]) == 3
-        assert body["continue_straight"] is True
+        assert "continue_straight" not in body  # disables ORS fast routing (34 s vs 0.4 s)
     # The two via points lie on opposite sides of the route (Chicago→Denver runs east-west).
     lat_left = json.loads(route.calls[1].request.content)["coordinates"][1][1]
     lat_right = json.loads(route.calls[2].request.content)["coordinates"][1][1]
@@ -108,6 +108,7 @@ def test_api_key_sent_in_header_not_url(provider):
     provider.get_routes(CHICAGO, DENVER)
     request = route.calls[0].request
     assert request.headers["Authorization"] == KEY
+    assert "application/geo+json" in request.headers["Accept"]
     assert KEY not in str(request.url)
 
 
@@ -151,10 +152,38 @@ def test_failed_via_requests_do_not_fail_the_analysis(provider):
 
 
 @respx.mock
-def test_unroutable_via_point_is_skipped(provider):
-    respx.post(URL).mock(side_effect=[ok(PRIMARY), ors_error(404, 2010), ok(SOUTH)])
+def test_unroutable_via_point_is_retried_closer_to_the_route(provider):
+    route = respx.post(URL).mock(
+        side_effect=[ok(PRIMARY), ors_error(404, 2010), ok(NORTH), ok(SOUTH)]
+    )
+    result = provider.get_routes(CHICAGO, DENVER)
+    assert len(result.routes) == 3
+    assert route.call_count == 4
+    first, retry = (json.loads(c.request.content)["coordinates"][1] for c in route.calls[1:3])
+    mid = [(CHICAGO.lon + DENVER.lon) / 2, (CHICAGO.lat + DENVER.lat) / 2]
+    # The retry via point is closer to the route than the first attempt.
+    assert abs(retry[1] - mid[1]) < abs(first[1] - mid[1])
+
+
+@respx.mock
+def test_side_skipped_when_retry_is_also_unroutable(provider):
+    route = respx.post(URL).mock(
+        side_effect=[ok(PRIMARY), ors_error(404, 2010), ors_error(404, 2010), ok(SOUTH)]
+    )
     result = provider.get_routes(CHICAGO, DENVER)
     assert len(result.routes) == 2
+    assert route.call_count == 4
+    assert "The left-side alternative could not be routed." in result.warnings
+
+
+@respx.mock
+def test_via_timeout_is_not_retried_with_smaller_offset(provider):
+    route = respx.post(URL).mock(
+        side_effect=[ok(PRIMARY), httpx.ReadTimeout("x"), httpx.ReadTimeout("x"), ok(SOUTH)]
+    )
+    result = provider.get_routes(CHICAGO, DENVER)
+    assert len(result.routes) == 2
+    assert route.call_count == 4  # 1 primary + 2 (timeout + transport retry) + 1 right
 
 
 @respx.mock

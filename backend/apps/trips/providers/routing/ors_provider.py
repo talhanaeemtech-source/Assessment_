@@ -60,6 +60,13 @@ ORS_NO_ROUTE_CODES = frozenset({2009, 2010})
 ORS_LIMIT_EXCEEDED_CODE = 2004
 
 
+class _Unroutable:
+    """Sentinel: ORS found no road near a via point (worth retrying with a smaller offset)."""
+
+
+UNROUTABLE = _Unroutable()
+
+
 @dataclass(frozen=True, slots=True)
 class _ParsedRoute:
     geometry: tuple[Coordinate, ...]
@@ -99,25 +106,30 @@ def _parse_feature(feature: Any) -> _ParsedRoute | None:
     return _ParsedRoute(geometry, meters_to_miles(distance_m), duration_s, warnings)
 
 
-def via_points(primary: tuple[Coordinate, ...], distance_miles: float) -> list[Coordinate]:
-    """Left and right offsets from the primary route's halfway point.
+def via_offsets(distance_miles: float) -> tuple[float, float]:
+    """First-choice offset and a halved retry offset, used when no road is near the first."""
+    offset = min(
+        VIA_OFFSET_MAX_MILES, max(VIA_OFFSET_MIN_MILES, distance_miles * VIA_OFFSET_FRACTION)
+    )
+    return offset, max(VIA_OFFSET_MIN_MILES / 2, offset / 2)
 
-    Each offset is perpendicular to the origin→destination bearing.
-    """
+
+def via_point(
+    primary: tuple[Coordinate, ...], side_degrees: float, offset_miles: float
+) -> Coordinate:
+    """Offset from the primary route's halfway point, perpendicular to the origin→destination
+    bearing. ``side_degrees`` is -90 for left and +90 for right."""
     points = dedupe_consecutive(primary)
     cumulative = cumulative_miles(points)
     midpoint = point_at_distance(points, cumulative, cumulative[-1] / 2)
     bearing = initial_bearing(points[0], points[-1])
-    offset = min(
-        VIA_OFFSET_MAX_MILES, max(VIA_OFFSET_MIN_MILES, distance_miles * VIA_OFFSET_FRACTION)
-    )
-    return [offset_point(midpoint, (bearing + side) % 360, offset) for side in (-90.0, 90.0)]
+    return offset_point(midpoint, (bearing + side_degrees) % 360, offset_miles)
 
 
 class OrsRoutingProvider:
     def __init__(self, *, api_key: str, base_url: str, client: httpx.Client) -> None:
         self._api_key = api_key
-        self._url = f"{base_url.rstrip('/')}/v2/directions/{PROFILE}/geojson"
+        self._url = f"{base_url.rstrip('/')}/openrouteservice/v2/directions/{PROFILE}/geojson"
         self._client = client
 
     # --- HTTP ---------------------------------------------------------------------------
@@ -129,7 +141,11 @@ class OrsRoutingProvider:
                 self._url,
                 json=body,
                 # Key in a header, never in the URL, so it cannot leak through logged URLs.
-                headers={"Authorization": self._api_key},
+                headers={
+                    "Authorization": self._api_key,
+                    # The GeoJSON endpoint answers 406 unless geo+json is acceptable.
+                    "Accept": "application/geo+json, application/json",
+                },
             ),
         )
         features = payload.get("features") if isinstance(payload, dict) else None
@@ -219,17 +235,20 @@ class OrsRoutingProvider:
 
     def _request_via(
         self, origin: Coordinate, via: Coordinate, destination: Coordinate
-    ) -> _ParsedRoute | None:
+    ) -> _ParsedRoute | _Unroutable | None:
         body = self._body(
             [origin, via, destination],
             [ENDPOINT_SNAP_RADIUS_M, VIA_SNAP_RADIUS_M, ENDPOINT_SNAP_RADIUS_M],
-            continue_straight=True,
         )
+        # `continue_straight` is deliberately not sent. Measured live (2026-12-05), it
+        # disables ORS's fast algorithm: 34 s vs 0.4 s for the same request. Out-and-back
+        # spurs to the via point are caught by the overlap and detour checks instead.
         try:
             features = self._post(body)
         except UpstreamHTTPError as exc:
-            logger.info("via-point request rejected (code=%s)", _ors_error_code(exc.payload))
-            return None
+            code = _ors_error_code(exc.payload)
+            logger.info("via-point request rejected (code=%s)", code)
+            return UNROUTABLE if code in ORS_NO_ROUTE_CODES else None
         except ProviderError as exc:
             # Soft failure: a via route is optional. The primary route has already succeeded.
             logger.warning("via-point request failed: %s", exc.code)
@@ -241,11 +260,16 @@ class OrsRoutingProvider:
         accepted: list[tuple[_ParsedRoute, RouteSource]] = [(primary, RouteSource.PRIMARY)]
         warnings: list[str] = []
 
-        for side, via in zip(
-            ("left", "right"), via_points(primary.geometry, primary.distance_miles), strict=True
-        ):
-            candidate = self._request_via(origin, via, destination)
-            if candidate is None:
+        for side, side_degrees in (("left", -90.0), ("right", 90.0)):
+            candidate: _ParsedRoute | _Unroutable | None = None
+            # Retry closer to the route only when no road was near the via point (e.g.
+            # desert or water). Timeouts and other failures are not retried here.
+            for offset in via_offsets(primary.distance_miles):
+                via = via_point(primary.geometry, side_degrees, offset)
+                candidate = self._request_via(origin, via, destination)
+                if not isinstance(candidate, _Unroutable):
+                    break
+            if candidate is None or isinstance(candidate, _Unroutable):
                 warnings.append(f"The {side}-side alternative could not be routed.")
             elif candidate.distance_miles > primary.distance_miles * MAX_DETOUR_RATIO:
                 warnings.append(

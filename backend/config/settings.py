@@ -125,7 +125,8 @@ REST_FRAMEWORK = {
 
 # --- External providers -----------------------------------------------------
 ORS_API_KEY = os.environ.get("ORS_API_KEY", "")
-ORS_BASE_URL = os.environ.get("ORS_BASE_URL", "https://api.openrouteservice.org")
+# api.openrouteservice.org was retired on 2026-11-24 in favour of api.heigit.org (same keys).
+ORS_BASE_URL = os.environ.get("ORS_BASE_URL", "https://api.heigit.org")
 OPEN_METEO_BASE_URL = os.environ.get("OPEN_METEO_BASE_URL", "https://api.open-meteo.com")
 # Geocoding results are limited to these ISO country codes (blank = worldwide).
 GEOCODING_COUNTRIES = os.environ.get("GEOCODING_COUNTRIES", "US,CA")

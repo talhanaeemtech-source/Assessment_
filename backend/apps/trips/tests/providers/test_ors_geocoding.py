@@ -11,7 +11,7 @@ from apps.trips.domain.models import Coordinate
 from apps.trips.providers.geocoding.ors_provider import OrsGeocodingProvider
 
 BASE = "https://ors.test"
-URL = f"{BASE}/geocode/autocomplete"
+URL = f"{BASE}/pelias/v1/autocomplete"
 
 
 def place(label, lon, lat):
