@@ -108,7 +108,12 @@ def assess(
         driving_hazard = None
     else:
         overall = worst
-        driving_hazard = next(h for h in _HAZARD_PRIORITY if per_hazard[h] is worst)
+        # A hazard only "drives" the risk when it raises it above Low.
+        driving_hazard = (
+            None
+            if worst is RiskLevel.LOW
+            else next(h for h in _HAZARD_PRIORITY if per_hazard[h] is worst)
+        )
 
     return RiskAssessment(
         wind_base=wind_base,

@@ -14,7 +14,9 @@ Budget: 16 h. Times are estimates of focused working time.
 
 | 2026-12-05 | M3 live verification | 0.75 h | Key moved from tracked `.env.example` to git-ignored `.env` (never committed). Found `api.openrouteservice.org` retired (410) → migrated to `api.heigit.org` paths; fixed 406 by accepting `application/geo+json`. Removed `continue_straight` (34 s → 0.4 s per via request). Added halved-offset retry for unroutable via points. Live: geocoding OK; Chicago→Denver 3 routes in 1.5 s; Dallas→Atlanta 2; LA→Phoenix 1 (desert, documented); Open-Meteo 42 locations × 70 h in 2 s; ORS codes 2004/2010 confirmed. 185 tests, ruff, mypy: pass. |
 
-**Used:** 6.0 h · **Remaining:** 10.0 h
+| 2026-12-05 | M4 Analysis service + API | 1.5 h | Secrets re-verified (key only in ignored `.env`; 0 hits in tracked files/history). `TripAnalysisService` (injected providers): checkpoints/ETAs on full geometry → snapped, de-duplicated weather locations (cap 400, corridor thinned first, else 422) → one Open-Meteo fetch covering ETAs + 48 h → matching/risk/summary/ranking → heatmap frames (49 × points, integer codes). `POST /trips/analyze/` (validation incl. tz-required departure, window, weight, interval, origin≠destination), `GET /geocoding/search/`, scoped throttles, display geometry simplified (RDP, ~5000 → ~600 pts). Live: Chicago→Denver 3 routes in 3.1 s / 134 KB (22 KB gzip); LA→Phoenix 1 route + warnings in 2.1 s. Fixed after live review: calm `driving_hazard` → null, ETA to whole seconds, single-route wording. 238 tests, ruff, mypy: pass. `docs/API.md` from real responses. |
+
+**Used:** 7.5 h · **Remaining:** 8.5 h
 
 ## Blockers / pending decisions
 - OD-1..OD-5 approved 2026-12-05 (see IMPLEMENTATION_PLAN.md §Decisions). Ranking changed: No Travel → ineligible, not a criterion.

@@ -299,7 +299,7 @@ def test_single_route_and_empty_input():
     single = recommend([candidate("a", 0, hours=5, low=100)])
     assert single.route_id == "a"
     assert single.deciding_criterion is None
-    assert "only route" in single.reason
+    assert "only distinct route" in single.reason
     empty = recommend([])
     assert empty.status is RecommendationStatus.NO_SAFE_ROUTE
     assert empty.route_id is None

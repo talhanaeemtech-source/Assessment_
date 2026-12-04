@@ -152,7 +152,7 @@ def recommend(candidates: Sequence[RouteCandidate]) -> Recommendation:
     if len(eligible) == 1:
         criterion_key = None
         reason = (
-            f"{best.label} is the only route the routing provider returned."
+            f"{best.label} is the only distinct route available for this trip."
             if len(ranked) == 1
             else f"{best.label} is the only route without No Travel conditions."
         )

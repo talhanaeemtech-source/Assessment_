@@ -89,3 +89,35 @@ def initial_bearing(a: Coordinate, b: Coordinate) -> float:
     x = math.sin(dlon) * math.cos(lat2)
     y = math.cos(lat1) * math.sin(lat2) - math.sin(lat1) * math.cos(lat2) * math.cos(dlon)
     return (math.degrees(math.atan2(x, y)) + 360.0) % 360.0
+
+
+def simplify(points: Sequence[Coordinate], tolerance_degrees: float) -> list[Coordinate]:
+    """Ramer–Douglas–Peucker simplification in lat/lon space (display only).
+
+    Used to shrink route geometry sent to the browser. Checkpoints are always computed on
+    the full-resolution geometry, never on the simplified one.
+    """
+    if len(points) <= 2:
+        return list(points)
+    keep = [False] * len(points)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(points) - 1)]
+    while stack:
+        start, end = stack.pop()
+        a, b = points[start], points[end]
+        dx, dy = b.lon - a.lon, b.lat - a.lat
+        norm = math.hypot(dx, dy)
+        max_distance, index = 0.0, -1
+        for i in range(start + 1, end):
+            p = points[i]
+            if norm == 0:
+                distance = math.hypot(p.lon - a.lon, p.lat - a.lat)
+            else:
+                distance = abs(dy * (p.lon - a.lon) - dx * (p.lat - a.lat)) / norm
+            if distance > max_distance:
+                max_distance, index = distance, i
+        if index != -1 and max_distance > tolerance_degrees:
+            keep[index] = True
+            stack.append((start, index))
+            stack.append((index, end))
+    return [p for p, k in zip(points, keep, strict=True) if k]

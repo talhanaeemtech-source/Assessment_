@@ -154,7 +154,7 @@ def test_tied_hazards_report_wind_first_deterministically():
 def test_all_calm_is_low():
     result = assess(wind_mph=5.0, rain_in_per_hr=0.0, snow_in_per_hr=0.0, load_weight_lb=0)
     assert result.overall is L
-    assert result.driving_hazard is Hazard.WIND
+    assert result.driving_hazard is None  # nothing elevates the risk
 
 
 def test_all_missing_is_unknown():

@@ -13,6 +13,7 @@ assessment's rules, and recommends the safest route.
 | [Assessment requirements](docs/ASSESSMENT_REQUIREMENTS.md) | Brief restated with IDs; every ambiguity and the interpretation adopted |
 | [Traceability](docs/REQUIREMENTS_TRACEABILITY.md) | Requirement → code → test → status |
 | [Architecture](docs/ARCHITECTURE.md) | Layers, pipeline, API contract, forecast matching |
+| [API reference](docs/API.md) | Endpoints, validation rules, real response examples, error codes |
 | [Assumptions & limitations](docs/ASSUMPTIONS_AND_LIMITATIONS.md) | Provider findings, risks, modelling limits |
 | [Implementation plan](docs/IMPLEMENTATION_PLAN.md) | Milestones, time budget, dependencies |
 
