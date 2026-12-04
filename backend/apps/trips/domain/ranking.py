@@ -1,14 +1,18 @@
 """Deterministic route ranking and recommendation (FR-4, RK-1..4).
 
-The ranking is a strict lexicographic comparison in the brief's priority order. There is
-no weighted score (A-9). Tier 0, "fewest No Travel miles", is our interpretation A-7 / OD-2.
+Eligibility (A-7): a route with any No Travel miles is *ineligible* for a safe
+recommendation. No Travel is not a ranking criterion. Eligible routes are ranked by
+the brief's exact priority order, using strict lexicographic comparison (A-9):
 
-    0. fewest No Travel miles        (A-7)
     1. fewest Severe miles           (RK-1)
     2. fewest High miles             (RK-2)
     3. lowest average risk           (RK-3; a route with no known miles sorts last)
     4. shortest travel time          (RK-4)
-    5. provider order                (deterministic final tie-break)
+    5. provider order                (deterministic final tie-break, not a business rule)
+
+Ineligible routes are listed after every eligible route, in the same order, so the UI
+can still show them and their No Travel segments. If no route is eligible, the status
+is NO_SAFE_ROUTE and no route is recommended.
 
 Miles are compared in whole tenths of a mile and average risk in thousandths, so
 floating-point noise cannot decide a recommendation.
@@ -34,6 +38,11 @@ class RouteCandidate:
     duration_seconds: float
     summary: RouteRiskSummary
 
+    @property
+    def is_eligible(self) -> bool:
+        """A route with No Travel conditions can never be recommended as safe (A-7)."""
+        return not self.summary.has_no_travel
+
 
 @dataclass(frozen=True, slots=True)
 class Criterion:
@@ -42,7 +51,6 @@ class Criterion:
 
 
 CRITERIA: tuple[Criterion, ...] = (
-    Criterion("no_travel_miles", "fewest No Travel miles"),
     Criterion("severe_miles", "fewest Severe miles"),
     Criterion("high_miles", "fewest High miles"),
     Criterion("average_risk", "lowest average risk"),
@@ -55,12 +63,12 @@ def _tenths(miles: float) -> int:
     return round(miles * MILES_RESOLUTION)
 
 
-def rank_key(c: RouteCandidate) -> tuple[int, int, int, tuple[int, int], float, int]:
+def rank_key(c: RouteCandidate) -> tuple[int, int, tuple[int, int], float, int]:
+    """Sort key in exactly the brief's priority order (see module docstring)."""
     s = c.summary
     avg = s.average_risk_score
     average_key = (1, 0) if avg is None else (0, round(avg * AVERAGE_RISK_RESOLUTION))
     return (
-        _tenths(s.miles(RiskLevel.NO_TRAVEL)),
         _tenths(s.miles(RiskLevel.SEVERE)),
         _tenths(s.miles(RiskLevel.HIGH)),
         average_key,
@@ -70,7 +78,8 @@ def rank_key(c: RouteCandidate) -> tuple[int, int, int, tuple[int, int], float, 
 
 
 def rank_routes(candidates: Sequence[RouteCandidate]) -> list[RouteCandidate]:
-    return sorted(candidates, key=rank_key)
+    """Eligible routes in priority order, then ineligible routes in the same order."""
+    return sorted(candidates, key=lambda c: (not c.is_eligible, rank_key(c)))
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,12 +89,12 @@ class Recommendation:
     deciding_criterion: str | None
     reason: str
     ranked_route_ids: tuple[str, ...]
+    ineligible_route_ids: tuple[str, ...]
+    cautions: tuple[str, ...]
 
 
 def _format_value(criterion: str, c: RouteCandidate) -> str:
     s = c.summary
-    if criterion == "no_travel_miles":
-        return f"{s.miles(RiskLevel.NO_TRAVEL):.1f} mi"
     if criterion == "severe_miles":
         return f"{s.miles(RiskLevel.SEVERE):.1f} mi"
     if criterion == "high_miles":
@@ -105,36 +114,50 @@ def _deciding_criterion(best: RouteCandidate, runner_up: RouteCandidate) -> str:
     return CRITERIA[-1].key  # pragma: no cover - provider_order is unique
 
 
+def _no_travel_note(ineligible: Sequence[RouteCandidate]) -> str:
+    parts = [
+        f"{c.label} ({c.summary.miles(RiskLevel.NO_TRAVEL):.1f} No Travel mi)" for c in ineligible
+    ]
+    return "Excluded because of No Travel conditions: " + ", ".join(parts) + "."
+
+
 def recommend(candidates: Sequence[RouteCandidate]) -> Recommendation:
+    ranked = rank_routes(candidates)
+    ids = tuple(c.route_id for c in ranked)
+    eligible = [c for c in ranked if c.is_eligible]
+    ineligible = [c for c in ranked if not c.is_eligible]
+    ineligible_ids = tuple(c.route_id for c in ineligible)
+
     if not candidates:
         return Recommendation(
-            RecommendationStatus.NO_SAFE_ROUTE, None, None, "No routes were available.", ()
+            RecommendationStatus.NO_SAFE_ROUTE, None, None, "No routes were available.", (), (), ()
         )
-    ranked = rank_routes(candidates)
-    best = ranked[0]
-    s = best.summary
-    ids = tuple(c.route_id for c in ranked)
 
-    if s.has_no_travel:
-        # Tier 0 sorts No Travel routes last, so the best route having No Travel miles
-        # means every route does. Nothing is presented as safe.
+    if not eligible:
         return Recommendation(
             status=RecommendationStatus.NO_SAFE_ROUTE,
             route_id=None,
             deciding_criterion=None,
             reason=(
-                "Every available route crosses No Travel conditions. Delay departure or "
-                f"choose another time. {best.label} has the least exposure "
-                f"({s.miles(RiskLevel.NO_TRAVEL):.1f} No Travel mi)."
+                "No safe route is available: every route crosses No Travel conditions. "
+                "Consider delaying departure. " + _no_travel_note(ineligible)
             ),
             ranked_route_ids=ids,
+            ineligible_route_ids=ineligible_ids,
+            cautions=(),
         )
 
-    if len(ranked) == 1:
+    best = eligible[0]
+    s = best.summary
+    if len(eligible) == 1:
         criterion_key = None
-        reason = f"{best.label} is the only route the routing provider returned."
+        reason = (
+            f"{best.label} is the only route the routing provider returned."
+            if len(ranked) == 1
+            else f"{best.label} is the only route without No Travel conditions."
+        )
     else:
-        runner_up = ranked[1]
+        runner_up = eligible[1]
         criterion_key = _deciding_criterion(best, runner_up)
         description = next(c.description for c in CRITERIA if c.key == criterion_key)
         reason = (
@@ -142,18 +165,21 @@ def recommend(candidates: Sequence[RouteCandidate]) -> Recommendation:
             f"({_format_value(criterion_key, best)} vs "
             f"{_format_value(criterion_key, runner_up)} on {runner_up.label})."
         )
+    if ineligible:
+        reason += " " + _no_travel_note(ineligible)
 
     cautions: list[str] = []
     if s.miles(RiskLevel.SEVERE) > 0 or s.miles(RiskLevel.HIGH) > 0:
-        cautions.append("it still includes High or Severe risk segments")
+        cautions.append("The route still includes High or Severe risk segments.")
     if s.unknown_miles > 0:
-        cautions.append(f"weather data is unavailable for {s.unknown_miles:.1f} mi")
+        cautions.append(
+            f"Forecast coverage is incomplete: risk is Unknown for {s.unknown_miles:.1f} mi."
+        )
     status = (
         RecommendationStatus.RECOMMENDED_WITH_CAUTION
         if cautions
         else RecommendationStatus.RECOMMENDED
     )
-    if cautions:
-        reason += " Use caution: " + "; ".join(cautions) + "."
-
-    return Recommendation(status, best.route_id, criterion_key, reason, ids)
+    return Recommendation(
+        status, best.route_id, criterion_key, reason, ids, ineligible_ids, tuple(cautions)
+    )

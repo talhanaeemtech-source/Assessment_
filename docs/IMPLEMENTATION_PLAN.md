@@ -3,12 +3,15 @@
 Budget: **16 working hours** (hard). Priorities follow the evaluation weights: logic 40%, UI/map 40%,
 code 15%, docs 5%.
 
-## Open decisions (need candidate approval)
+## Decisions (approved 2026-12-05)
 
-| # | Decision | Recommendation | Blocks |
-|---|----------|----------------|--------|
-| OD-1 | ORS caps alternative routes at 100 km (see R-1). How do we meet "3 route options" for long trips? | **Hybrid, still ORS-only:** native `alternative_routes` for trips ≤100 km. Otherwise make up to 2 extra real ORS `driving-hgv` requests through via points offset to each side of the primary route, de-duplicate them, and label each route's origin. | M3 |
-| OD-2 | No Travel miles are missing from the ranking list (A-7). | Add tier 0 "fewest No Travel miles"; return `NO_SAFE_ROUTE` when every route has No Travel. | M2 ranking (implemented as recommended, easy to flip) |
+| # | Decision | Outcome |
+|---|----------|---------|
+| OD-1 | Alternatives for trips > 100 km | ORS `driving-hgv` native alternatives ≤ 100 km; otherwise via-point alternatives (ASSUMPTIONS §2). |
+| OD-2 | No Travel in ranking | Not a ranking criterion. No Travel routes are ineligible; eligible routes follow RK-1..4 exactly; `no_safe_route` if none qualify. |
+| OD-3 | Missing weather | Stays Unknown; visible on checkpoints, route summary and recommendation. |
+| OD-4 | Threshold edges | Half-open interpretation, each boundary traced to the PDF wording (A-1). |
+| OD-5 | Slider | Hours after departure, 0–48; fetched once, filtered on the client. |
 
 ## Milestones
 

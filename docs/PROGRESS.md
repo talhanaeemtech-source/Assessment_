@@ -12,6 +12,5 @@ Budget: 16 h. Times are estimates of focused working time.
 **Used:** 3.5 h · **Remaining:** 12.5 h
 
 ## Blockers / pending decisions
-- OD-1: alternative-route strategy for trips >100 km (blocks M3).
-- OD-2: No Travel tier in ranking (implemented as recommended; confirm).
+- OD-1..OD-5 approved 2026-12-05 (see IMPLEMENTATION_PLAN.md §Decisions). Ranking changed: No Travel → ineligible, not a criterion.
 - The candidate needs an ORS API key (free sign-up) in `backend/.env` before M4's live smoke test.

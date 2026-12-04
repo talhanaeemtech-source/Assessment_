@@ -10,12 +10,12 @@ Status values: `Not started` · `In progress` · `Done` · `Blocked`. IDs refer 
 | IN-1/2 | Origin & destination | `features/trip-analysis/components/TripForm.tsx`, `PlaceAutocomplete.tsx`; `api/serializers.py` | serializer + form tests | Not started | — |
 | IN-3 | Departure date/time | TripForm; serializer (tz-aware, window A-15) | serializer tests | Not started | — |
 | IN-4 | Load weight | TripForm; serializer (A-4) | serializer tests | Not started | — |
-| FR-1 | 3 route options via routing API | `providers/routing/ors_provider.py` | `tests/providers/test_ors_routing.py` | Blocked | **OD-1**: ORS alternatives ≤100 km |
+| FR-1 | 3 route options via routing API | `providers/routing/ors_provider.py` | `tests/providers/test_ors_routing.py` | In progress | Method approved (A-16) |
 | FR-2 | Weather every 10/25/50 mi at ETA | `backend/apps/trips/domain/checkpoints.py`, `eta.py`, `forecast.py` (done); Open-Meteo provider (M3) | `backend/apps/trips/tests/unit/test_checkpoints_geo_eta.py`, `backend/apps/trips/tests/unit/test_forecast_summary_ranking.py` | In progress | — |
 | RR-W/R/S | Threshold classification | `backend/apps/trips/domain/thresholds.py`, `risk.py` | `backend/apps/trips/tests/unit/test_risk.py` (every boundary; mutation-checked) | Done | A-1 |
 | LR-1..3 | Load rules | `backend/apps/trips/domain/risk.py::apply_load_rules` | `backend/apps/trips/tests/unit/test_risk.py` | Done | A-3 |
 | FR-3 | Risk calculation per checkpoint | `backend/apps/trips/domain/risk.py::assess`; wiring in `services/analysis_service.py` (M4) | `backend/apps/trips/tests/unit/test_risk.py` | In progress | A-5, A-6 |
-| RK-1..4 | Ranking priorities | `backend/apps/trips/domain/ranking.py` | `backend/apps/trips/tests/unit/test_forecast_summary_ranking.py` | Done | **OD-2** (tier 0 implemented as recommended), A-8, A-9 |
+| RK-1..4 | Ranking priorities | `backend/apps/trips/domain/ranking.py` | `backend/apps/trips/tests/unit/test_forecast_summary_ranking.py` | Done | A-7 (No Travel → ineligible, approved), A-8, A-9 |
 | FR-4 | Recommend best route | `backend/apps/trips/domain/ranking.py::recommend` | `backend/apps/trips/tests/unit/test_forecast_summary_ranking.py` | Done (domain) | — |
 | FR-5a | All routes on map | `components/map/RouteLayer.tsx` | `TripMap.test.tsx`, E2E | Not started | — |
 | FR-5b | Checkpoints on map | `components/map/CheckpointLayer.tsx` | E2E | Not started | — |

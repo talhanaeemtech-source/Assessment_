@@ -225,13 +225,35 @@ def test_ranking_is_independent_of_input_order():
     assert ids(rank_routes(routes)) == ids(rank_routes(list(reversed(routes)))) == ["b", "a", "c"]
 
 
-def test_no_travel_ranks_below_severe_tier0():
+def test_no_travel_route_is_ineligible_even_if_it_would_rank_first():
+    # By RK-1..4 alone, "a" wins (0 Severe vs 50). It has No Travel miles, so it is ineligible.
     a = candidate("a", 0, hours=5, low=99, no_travel=1)
     b = candidate("b", 1, hours=5, low=50, severe=50)
     rec = recommend([a, b])
     assert rec.route_id == "b"
-    assert rec.deciding_criterion == "no_travel_miles"
+    assert rec.ineligible_route_ids == ("a",)
+    assert rec.ranked_route_ids == ("b", "a")
     assert rec.status is RecommendationStatus.RECOMMENDED_WITH_CAUTION
+    assert "only route without No Travel" in rec.reason
+    assert "Route 1 (1.0 No Travel mi)" in rec.reason
+
+
+def test_no_travel_is_not_a_ranking_criterion_among_eligible_or_ineligible():
+    # Among ineligible routes, order follows RK-1..4 only, not No Travel miles.
+    a = candidate("a", 0, hours=5, low=50, no_travel=50)  # 0 severe
+    b = candidate("b", 1, hours=5, low=89, severe=10, no_travel=1)
+    assert ids(rank_routes([a, b])) == ["a", "b"]
+
+
+def test_eligible_routes_ranked_by_exact_brief_order_with_ineligible_last():
+    a = candidate("a", 0, hours=4, low=100, no_travel=0.5)
+    b = candidate("b", 1, hours=6, low=80, high=20)
+    c = candidate("c", 2, hours=5, low=90, high=10)
+    rec = recommend([a, b, c])
+    assert rec.ranked_route_ids == ("c", "b", "a")
+    assert rec.route_id == "c"
+    assert rec.deciding_criterion == "high_miles"
+    assert "Excluded because of No Travel conditions: Route 1" in rec.reason
 
 
 def test_all_routes_no_travel_means_no_safe_route():
@@ -240,8 +262,10 @@ def test_all_routes_no_travel_means_no_safe_route():
     rec = recommend([a, b])
     assert rec.status is RecommendationStatus.NO_SAFE_ROUTE
     assert rec.route_id is None
-    assert rec.ranked_route_ids == ("b", "a")
-    assert "Route 2" in rec.reason
+    assert set(rec.ineligible_route_ids) == {"a", "b"}
+    assert rec.reason.startswith("No safe route is available")
+    assert "Route 1 (10.0 No Travel mi)" in rec.reason
+    assert "Route 2 (5.0 No Travel mi)" in rec.reason
 
 
 def test_unknown_average_sorts_after_known_average():
@@ -256,7 +280,19 @@ def test_unknown_miles_on_recommended_route_adds_caution():
     a = candidate("a", 0, hours=5, low=90, unknown=10)
     rec = recommend([a])
     assert rec.status is RecommendationStatus.RECOMMENDED_WITH_CAUTION
-    assert "10.0 mi" in rec.reason
+    assert rec.cautions == ("Forecast coverage is incomplete: risk is Unknown for 10.0 mi.",)
+
+
+def test_high_or_severe_on_recommended_route_adds_caution():
+    rec = recommend([candidate("a", 0, hours=5, low=90, high=10)])
+    assert rec.status is RecommendationStatus.RECOMMENDED_WITH_CAUTION
+    assert rec.cautions == ("The route still includes High or Severe risk segments.",)
+
+
+def test_low_and_moderate_only_route_is_recommended_without_caution():
+    rec = recommend([candidate("a", 0, hours=5, low=90, moderate=10)])
+    assert rec.status is RecommendationStatus.RECOMMENDED
+    assert rec.cautions == ()
 
 
 def test_single_route_and_empty_input():

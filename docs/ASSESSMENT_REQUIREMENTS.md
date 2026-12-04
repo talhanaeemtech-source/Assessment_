@@ -132,6 +132,28 @@ No Travel set the outer edges:
 | Rain (in/hr) | `r < 0.10` | `0.10 ≤ r < 0.25` | `0.25 ≤ r < 0.50` | `0.50 ≤ r ≤ 1.00` | `r > 1.00` |
 | Snow (in/hr) | `s < 0.5` | `0.5 ≤ s < 1.0` | `1.0 ≤ s < 2.0` | `2.0 ≤ s ≤ 3.0` | `s > 3.0` |
 
+Every boundary, traced to the brief's wording (tested in `backend/apps/trips/tests/unit/test_risk.py`):
+
+| Boundary | PDF wording | Rule implemented | Basis |
+|----------|-------------|------------------|-------|
+| Wind Low/Moderate | Low "<25 mph", Moderate "25–34" | 25.0 → Moderate | `<25` is explicit |
+| Wind Moderate/High | "25–34", "35–44" | 34.6 → Moderate; 35.0 → High | Integer gap, so the lower band extends to the next band's start |
+| Wind High/Severe | "35–44", "45–54" | 44.9 → High; 45.0 → Severe | as above |
+| Wind Severe/No Travel | "45–54", "≥55 mph" | 54.99 → Severe; 55.0 → No Travel | `≥55` is explicit |
+| Rain Low/Moderate | "<0.10 in/hr", "0.10–0.25" | 0.10 → Moderate | `<0.10` is explicit |
+| Rain Moderate/High | "0.10–0.25", "0.25–0.50" | 0.25 → High | **Overlap**: shared edge goes to the more severe band |
+| Rain High/Severe | "0.25–0.50", "0.50–1.00" | 0.50 → Severe | **Overlap**: more severe band |
+| Rain Severe/No Travel | "0.50–1.00", ">1.00" | 1.00 → Severe; 1.001 → No Travel | `>1.00` is explicit |
+| Snow Low/Moderate | "<0.5 in/hr", "0.5–1.0" | 0.5 → Moderate | `<0.5` is explicit |
+| Snow Moderate/High | "0.5–1.0", "1.0–2.0" | 1.0 → High | **Overlap**: more severe band |
+| Snow High/Severe | "1.0–2.0", "2.0–3.0" | 2.0 → Severe | **Overlap**: more severe band |
+| Snow Severe/No Travel | "2.0–3.0", ">3.0" | 3.0 → Severe; 3.01 → No Travel | `>3.0` is explicit |
+| LR-1 | "≥55 mph → No Travel for any load" | 55.0 mph at any weight (including 0) → No Travel | explicit |
+| LR-2 | "45–54 mph + >30,000 lb → No Travel" | wind band Severe and weight > 30,000 (30,000 exactly → no change) | `>` is explicit |
+| LR-3 | "35–44 mph + >40,000 lb → Severe" | wind band High and weight > 40,000 (40,000 exactly → no change) | `>` is explicit |
+
+None of the supplied threshold values are changed. Only the band edges the brief leaves open are interpreted.
+
 Why: a shared boundary goes to the more severe band, which is the safety-conservative choice. The brief's
 explicit `>1.00` and `>3.0` mean exactly 1.00 / 3.0 is Severe, not No Travel. Wind is continuous data, so
 the integer bands are widened to cover the gaps (34.6 → Moderate).
@@ -163,23 +185,27 @@ non-finite or negative value makes that hazard `UNKNOWN`. With incomplete data, 
 - If the known maximum is Low, or nothing is known, overall = `UNKNOWN`. Incomplete data can never produce
   a "Low" (safe) result.
 
-`UNKNOWN` miles are reported separately and left out of the average risk score.
+`UNKNOWN` miles are reported separately and left out of the average risk score. Incomplete coverage is
+shown in three places: each checkpoint's `data_complete` flag and per-hazard `unknown` labels, the route
+summary's unknown miles, and a caution on the recommendation ("Forecast coverage is incomplete: risk is
+Unknown for X mi"). Missing values are never set to zero.
 
-### A-7 No Travel in route ranking **(needs approval)**
-The ranking list (RK-1..4) never mentions No Travel miles. Applied literally, a route with 200 No Travel
-miles and 0 Severe miles would beat a route with 1 Severe mile.
+### A-7 No Travel and route eligibility (approved)
+The ranking list (RK-1..4) never mentions No Travel miles.
 
-**Recommended decision:** add tier 0, "fewest No Travel miles", ahead of RK-1. This only makes the
-brief's intent ("choose the **safest** route") stricter. In addition, any route with No Travel miles is
-labelled *not safe to travel*. If every route has No Travel segments, the recommendation status is
-`NO_SAFE_ROUTE` and no route is presented as safe.
-
-Alternative considered: count No Travel miles as Severe miles. That loses information and was rejected.
+**Decision (approved by the candidate):** No Travel is **not** a ranking criterion. A route with any No
+Travel miles is **ineligible** for a safe recommendation.
+- Eligible routes are ranked using exactly RK-1 → RK-4, then the provider's order as a deterministic final
+  tie-break.
+- Ineligible routes are listed after every eligible route, in the same order. They stay fully visible, with
+  their No Travel segments and risk details.
+- If no route is eligible, the status is `no_safe_route` and no route is recommended. The response lists
+  each route's No Travel miles so the driver can see the exposure.
 
 Recommendation statuses: `recommended` when the chosen route has only Low/Moderate miles;
-`recommended_with_caution` when it has any High, Severe or Unknown miles (the reason text says which);
+`recommended_with_caution` when it has any High, Severe or Unknown miles (each caution is listed);
 `no_safe_route` as above. The reason names the criterion that separated the winner from the runner-up,
-e.g. "fewest Severe miles (5.0 mi vs 10.0 mi on Route 1)".
+e.g. "fewest Severe miles (5.0 mi vs 10.0 mi on Route 1)", and names any excluded routes.
 
 ### A-8 "Lowest average risk"
 The brief does not define a number for risk. **Decision:** use an ordinal score
@@ -198,7 +224,7 @@ checkpoint to halfway forward to the next one. The origin covers the first half-
 covers the last half-segment, so the final partial segment is handled naturally. The represented distances
 add up to the route length exactly, with no double counting.
 
-### A-11 Heatmap and slider semantics
+### A-11 Heatmap and slider semantics (approved)
 "Weather heatmap along the trip corridor with a 0–48 hour forecast slider."
 **Decision:**
 - *Corridor*: sample points along every returned route, plus points offset to each side of the route.
@@ -228,11 +254,15 @@ Open-Meteo forecasts up to 16 days. **Decision:** the departure time must fall b
 and "now plus 7 days". If a checkpoint ETA or slider hour is outside the available forecast, it is marked
 `UNKNOWN` and never filled in with other data.
 
-### A-16 "3 route options" when the provider returns fewer
-**Decision:** show whatever the provider actually returns, from 1 to 3 routes, with a visible notice when
-fewer than 3 come back. Routes are never fabricated. See the ORS limitation in
-[`ASSUMPTIONS_AND_LIMITATIONS.md`](ASSUMPTIONS_AND_LIMITATIONS.md) and the open decision in
-[`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md).
+### A-16 "3 route options" (approved method)
+ORS caps native alternative routes at 100 km. **Decision (approved):** use ORS `driving-hgv` only.
+- Native ORS alternatives when the trip is within that limit.
+- Otherwise the primary route plus up to two real ORS routes through left and right via points.
+- Every route is a genuine ORS response. Routes are validated and near-duplicates are rejected.
+- The UI shows the actual number of distinct routes (1–3), explains when fewer than 3 were found, and labels
+  each route's source.
+
+Full method and limitations: [`ASSUMPTIONS_AND_LIMITATIONS.md` §2](ASSUMPTIONS_AND_LIMITATIONS.md#2-route-alternatives-method).
 
 ---
 

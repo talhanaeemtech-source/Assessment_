@@ -24,11 +24,42 @@ This file covers provider, platform and modelling limitations.
 | Hourly precipitation is the total over the preceding hour. | docs | This equals in/hr and determines how ETA is matched to a slot (ARCHITECTURE §6). |
 | Forecast horizon is up to 16 days (7 by default). | docs | The departure window is limited to 7 days ahead. |
 
-## 2. Technical risks and mitigations
+## 2. Route alternatives method
+
+ORS's public API only computes native alternatives for trips ≤ 100 km. To still offer distinct options on
+long trips without inventing geometry:
+
+1. **Choose the strategy.** If the straight-line origin→destination distance is ≤ 100 km, request native
+   alternatives (`alternative_routes`, target 3). If ORS rejects that request because of the limit (road
+   distance can exceed straight-line distance), fall back to step 2. Above 100 km straight-line, go
+   straight to step 2.
+2. **Primary route.** A plain ORS `driving-hgv` request from origin to destination.
+3. **Via points.** Take the point halfway along the primary route's geometry. Offset it perpendicular to
+   the origin→destination bearing, once to the left and once to the right. The offset is 12% of the
+   primary distance, clamped to 8–50 mi. Each side is calculated independently.
+4. **Via routes.** For each via point, make one ORS `driving-hgv` request: origin → via → destination,
+   with `continue_straight` so ORS does not U-turn at the via point. ORS may snap the via point to the
+   nearest routable road within a bounded radius.
+5. **Validate** each via route:
+   - geometry has at least 2 distinct vertices, with distance and duration > 0;
+   - distance ≤ 1.5 × the primary distance (rejects implausible detours);
+   - not a near-duplicate: < 85% of its length lies within ~0.7 mi of an already accepted route.
+6. **Fail softly.** A failed via request (no route, timeout, rate limit, bad response) or a rejected route
+   is dropped and noted in the warnings. The analysis continues with the routes that remain. Only a failed
+   primary request fails the analysis.
+7. **Label** each route `primary`, `native_alternative` or `via_point_alternative`. The UI shows the
+   source and states when fewer than 3 distinct routes were found.
+
+Limitations: via-point routes are *forced* through a corridor. They are real HGV routes, but not
+necessarily what a dispatcher would choose. On sparse road networks both via points may snap back onto the
+primary corridor and be rejected as duplicates, leaving 1–2 routes. Each long trip costs up to 3 ORS
+directions calls.
+
+## 3. Technical risks and mitigations
 
 | ID | Risk | Likelihood / impact | Mitigation |
 |----|------|---------------------|------------|
-| R-1 | ORS gives no alternatives beyond 100 km, so FR-1 ("3 route options") cannot be met natively for long trips. | Certain / High | **Decision pending, see the plan §Open decisions.** Recommended: request native alternatives when ≤100 km. Otherwise derive alternatives with additional real ORS `driving-hgv` requests that pass through via points offset to each side of the primary route's midpoint. Drop near-duplicates (>90% overlap) and label each route's origin ("native alternative" or "via-point alternative"). Never fabricate geometry. |
+| R-1 | ORS gives no alternatives beyond 100 km, so FR-1 ("3 route options") cannot be met natively for long trips. | Certain / High | Approved via-point method (§2). The actual number of distinct routes is shown, never padded. |
 | R-2 | Checkpoint interpolation errors (great-circle vs planar, cumulative drift). | Medium / High | Haversine on every polyline segment, linear interpolation within a segment (segments are short, so the error is negligible), and exhaustive unit tests including reconciliation with the total. |
 | R-3 | Weather quota blow-up: a 2,500 mi route at a 10 mi interval × 3 routes ≈ 750 locations. | Medium / High | Snap locations to a ~0.05° grid (≈5 km, at or below model resolution) and de-duplicate across routes, then cap total locations (e.g. 400). Above the cap, return a clear 422 suggesting a larger interval. Accuracy is never degraded silently. |
 | R-4 | Matching ETAs to the wrong hour, or timezone bugs. | Medium / High | UTC everywhere internally; departure must include a timezone; explicit slot rules for accumulated vs instantaneous variables; tests across DST and day boundaries. |
@@ -39,7 +70,7 @@ This file covers provider, platform and modelling limitations.
 | R-9 | ORS 429 or timeouts during a demo. | Low / High | HTTPX timeouts, one retry on 5xx/timeout only, and clear 503/504 errors. |
 | R-10 | Geocoding quota or abuse via autocomplete. | Medium / Low | Debounced autocomplete (≥300 ms, ≥3 chars), backend proxy with throttle, max 5 results. |
 
-## 3. Modelling limitations (shown to users)
+## 4. Modelling limitations (shown to users)
 
 - ETAs are **proportional** to distance over the provider's total duration. They do not model traffic,
   fuel stops, rest breaks or Hours-of-Service rules.
@@ -51,7 +82,7 @@ This file covers provider, platform and modelling limitations.
 - Risk applies to the whole distance a checkpoint represents (midpoint attribution). Weather changes
   between checkpoints are not captured. A smaller interval gives finer resolution.
 
-## 4. Hosting constraints (to be verified at deployment time)
+## 5. Hosting constraints (to be verified at deployment time)
 
 | Option | Fit | Notes |
 |--------|-----|-------|
