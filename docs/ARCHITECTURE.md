@@ -62,6 +62,7 @@ backend/
 │   │   ├── eta.py          proportional ETA
 │   │   ├── forecast.py     ETA → hourly forecast slot matching
 │   │   ├── summary.py      risk-mile aggregation, distance-weighted average
+│   │   ├── route_similarity.py  overlap measure used to reject duplicate alternatives
 │   │   └── ranking.py      lexicographic route ranking + recommendation
 │   ├── services/
 │   │   ├── analysis_service.py   orchestrates the full pipeline

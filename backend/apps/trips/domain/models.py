@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+from apps.trips.domain.enums import RouteSource
 from apps.trips.domain.exceptions import TripAnalysisError
 
 
@@ -34,6 +35,5 @@ class Route:
     distance_miles: float
     duration_seconds: float
     provider: str
-    source: str
-    """How the provider produced it, e.g. 'primary', 'native_alternative'."""
+    source: RouteSource
     warnings: tuple[str, ...] = field(default_factory=tuple)

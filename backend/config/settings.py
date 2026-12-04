@@ -127,6 +127,8 @@ REST_FRAMEWORK = {
 ORS_API_KEY = os.environ.get("ORS_API_KEY", "")
 ORS_BASE_URL = os.environ.get("ORS_BASE_URL", "https://api.openrouteservice.org")
 OPEN_METEO_BASE_URL = os.environ.get("OPEN_METEO_BASE_URL", "https://api.open-meteo.com")
+# Geocoding results are limited to these ISO country codes (blank = worldwide).
+GEOCODING_COUNTRIES = os.environ.get("GEOCODING_COUNTRIES", "US,CA")
 HTTP_CONNECT_TIMEOUT_SECONDS = _env_float("HTTP_CONNECT_TIMEOUT_SECONDS", 5.0)
 HTTP_READ_TIMEOUT_SECONDS = _env_float("HTTP_READ_TIMEOUT_SECONDS", 20.0)
 

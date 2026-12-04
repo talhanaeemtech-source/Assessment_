@@ -58,3 +58,11 @@ class RecommendationStatus(StrEnum):
     RECOMMENDED = "recommended"
     RECOMMENDED_WITH_CAUTION = "recommended_with_caution"
     NO_SAFE_ROUTE = "no_safe_route"
+
+
+class RouteSource(StrEnum):
+    """How the routing provider produced a route (kept visible in the UI, A-16)."""
+
+    PRIMARY = "primary"
+    NATIVE_ALTERNATIVE = "native_alternative"
+    VIA_POINT_ALTERNATIVE = "via_point_alternative"

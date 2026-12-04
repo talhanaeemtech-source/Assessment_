@@ -9,8 +9,11 @@ Budget: 16 h. Times are estimates of focused working time.
 
 | 2026-12-05 | M2 Domain core | 1.5 h | Pure-Python domain: centralized thresholds (half-open bands), risk engine + load rules + missing-data policy, haversine geo, checkpoint placement scaled to provider distance with midpoint-attributed segment miles, proportional UTC ETA, forecast slot matching (ceil for accumulations, round for instantaneous values), risk-mile summary with reconciliation guard, lexicographic ranking + recommendation with reasons. 130 unit tests; 9/9 mutants on boundaries/rules/ranking caught. ruff, format, mypy strict: pass. |
 
-**Used:** 3.5 h · **Remaining:** 12.5 h
+| 2026-12-05 | Decisions OD-1..5 | 0.25 h | Ranking reworked: No Travel → ineligible (not a criterion); eligible routes follow RK-1..4 exactly. Boundary-to-PDF traceability table, route method and missing-data visibility documented. |
+| 2026-12-05 | M3 Providers | 1.5 h | Shared HTTPX layer (timeouts, one retry on 502/503/504 or transport errors, typed error mapping, key in header only). ORS `driving-hgv`: native alternatives ≤100 km with fallback on rejection; otherwise primary + left/right via points (`continue_straight`), each validated (geometry, >0 distance/duration, ≤1.5× detour, <85% overlap). Via failures are soft. ORS autocomplete geocoder. Open-Meteo batches of 100, unit verification, nulls preserved, failed batches → Unknown with a warning. 49 provider tests (respx, no network); 5/5 safeguard mutants caught. Totals: 183 tests, ruff, mypy strict: pass. |
+
+**Used:** 5.25 h · **Remaining:** 10.75 h
 
 ## Blockers / pending decisions
 - OD-1..OD-5 approved 2026-12-05 (see IMPLEMENTATION_PLAN.md §Decisions). Ranking changed: No Travel → ineligible, not a criterion.
-- The candidate needs an ORS API key (free sign-up) in `backend/.env` before M4's live smoke test.
+- ORS key: candidate is configuring `backend/.env`. Needed for M4's live check (via-point snap radius and ORS error codes are assumptions until then).
