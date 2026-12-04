@@ -4,7 +4,9 @@ import { lazy, Suspense, useState } from 'react'
 import { cn } from '@/lib/utils'
 
 import type { TripAnalysis } from '../types'
-import { heatmapFrameCount } from '../utils/map'
+import { checkpointTitle, heatmapFrameCount } from '../utils/map'
+import { RISK_LABEL } from '../utils/risk'
+import { formatDateTime } from '../utils/format'
 import { ForecastSlider } from './ForecastSlider'
 import type { CheckpointFocus } from './map/TripMap'
 import { RiskLegend } from './RiskLegend'
@@ -31,6 +33,15 @@ export function MapPanel({ analysis, selectedRouteId, onSelectRoute, checkpointF
   }
   const maxHours = analysis ? Math.min(analysis.forecast.slider_hours, Math.max(heatmapFrameCount(analysis.heatmap) - 1, 0)) : 48
 
+  const selectedRoute = analysis?.routes.find((r) => r.id === selectedRouteId)
+  const focusedCheckpoint = checkpointFocus ? selectedRoute?.checkpoints.find((cp) => cp.index === checkpointFocus.index) : undefined
+  // Screen readers cannot see the map, so announce what it now shows.
+  const announcement = focusedCheckpoint
+    ? `Map showing ${checkpointTitle(focusedCheckpoint)} on ${selectedRoute?.label}: ${RISK_LABEL[focusedCheckpoint.risk.overall]} risk, arriving ${formatDateTime(focusedCheckpoint.eta)}.`
+    : selectedRoute
+      ? `Map showing ${selectedRoute.label}${selectedRoute.id === analysis?.recommendation.route_id ? ', the recommended route,' : ''} with ${selectedRoute.checkpoints.length} checkpoints.`
+      : ''
+
   return (
     <section aria-labelledby="map-heading" className={cn('flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-sm', className)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -47,11 +58,14 @@ export function MapPanel({ analysis, selectedRouteId, onSelectRoute, checkpointF
           Weather heatmap
         </label>
       </div>
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
       <p id="map-help" className="sr-only">
         Interactive map. Select routes with the route cards; checkpoint details are also listed in the checkpoint
         table. Use arrow keys to pan and plus or minus to zoom when the map has focus.
       </p>
-      <div className="relative min-h-80 flex-1 overflow-hidden rounded-md bg-slate-100" aria-describedby="map-help">
+      <div className="relative min-h-80 flex-1 overflow-hidden rounded-md bg-slate-100">
         <Suspense
           fallback={
             <div className="flex size-full items-center justify-center gap-2 text-sm text-slate-500">

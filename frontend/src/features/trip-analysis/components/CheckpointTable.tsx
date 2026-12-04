@@ -56,7 +56,7 @@ export function CheckpointTable({ route, onShowOnMap }: CheckpointTableProps) {
                     type="button"
                     onClick={() => onShowOnMap(cp.index)}
                     className="inline-flex items-center gap-1 rounded text-slate-800 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:outline-none"
-                    aria-label={`Show ${checkpointTitle(cp)} on the map`}
+                    aria-label={`Show ${cp.is_origin ? 'Start' : cp.is_destination ? 'End' : checkpointTitle(cp)} on the map`}
                   >
                     <MapPin aria-hidden className="size-3 text-slate-400" />
                     {cp.is_origin ? 'Start' : cp.is_destination ? 'End' : cp.index}

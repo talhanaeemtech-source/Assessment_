@@ -1,6 +1,6 @@
 import { latLngBounds, type CircleMarker as LeafletCircleMarker } from 'leaflet'
 import { useEffect, useMemo, useRef } from 'react'
-import { Circle, CircleMarker, MapContainer, Pane, Polyline, Popup, TileLayer, Tooltip, useMap } from 'react-leaflet'
+import { Circle, CircleMarker, MapContainer, Pane, Polyline, Popup, TileLayer, Tooltip, useMap, ZoomControl } from 'react-leaflet'
 
 import type { RouteAnalysis, TripAnalysis } from '../../types'
 import { formatDuration, formatMiles } from '../../utils/format'
@@ -25,6 +25,18 @@ export interface TripMapProps {
 const US_CENTER: [number, number] = [39.5, -98.35]
 // Radius of a heatmap cell; the backend snaps corridor points to a 0.1° grid (~7 mi).
 const HEATMAP_RADIUS_M = 14_000
+
+/** Leaflet's container is focusable but unnamed; give it a name and keyboard hint. */
+function ContainerA11y() {
+  const map = useMap()
+  useEffect(() => {
+    const el = map.getContainer()
+    el.setAttribute('role', 'region')
+    el.setAttribute('aria-label', 'Route map. Arrow keys pan, plus and minus zoom.')
+    el.setAttribute('aria-roledescription', 'map')
+  }, [map])
+  return null
+}
 
 /** Fits all routes when a new trip arrives, and the selected route when the selection changes. */
 function Viewport({ analysis, selectedRoute }: { analysis: TripAnalysis | undefined; selectedRoute: RouteAnalysis | undefined }) {
@@ -73,6 +85,7 @@ function RouteLine({
       <Polyline
         positions={route.geometry}
         pathOptions={{
+          className: `route-line route-line-${route.id}`,
           color: style.color,
           dashArray: isSelected ? undefined : style.dashArray,
           weight: isSelected ? 6 : 4,
@@ -83,7 +96,11 @@ function RouteLine({
         <Tooltip sticky>{isSelected ? label : `${label} · click to select`}</Tooltip>
       </Polyline>
       {/* Wide transparent hit area so thin lines are easy to click or tap. */}
-      <Polyline positions={route.geometry} pathOptions={{ opacity: 0, weight: 18 }} eventHandlers={handlers} />
+      <Polyline
+        positions={route.geometry}
+        pathOptions={{ className: `route-hit route-hit-${route.id}`, opacity: 0, weight: 18 }}
+        eventHandlers={handlers}
+      />
       {isRecommended && center && (
         <CircleMarker center={center} radius={0} pathOptions={{ opacity: 0, fillOpacity: 0 }} interactive={false}>
           <Tooltip permanent direction="top" offset={[0, -6]}>
@@ -117,13 +134,17 @@ function CheckpointMarkers({ route, focus }: { route: RouteAnalysis; focus: Chec
             else markers.current.delete(cp.index)
           }}
           center={cp.position}
-          pathOptions={checkpointMarkerStyle(cp.risk.overall)}
+          pathOptions={{
+            ...checkpointMarkerStyle(cp.risk.overall),
+            className: `checkpoint-marker checkpoint-${cp.index} checkpoint-level-${cp.risk.overall}`,
+          }}
           radius={checkpointMarkerStyle(cp.risk.overall).radius}
         >
           <Tooltip direction="top" offset={[0, -6]}>
             {checkpointTitle(cp)} · {RISK_LABEL[cp.risk.overall]}
           </Tooltip>
-          <Popup maxWidth={320}>
+          {/* Popups open upward and pan toward the top; the zoom control sits bottom-right, out of the way. */}
+          <Popup maxWidth={300} autoPanPaddingTopLeft={[12, 12]} autoPanPaddingBottomRight={[60, 12]}>
             <CheckpointDetails checkpoint={cp} routeLabel={route.label} routeMiles={route.distance_miles} />
           </Popup>
         </CircleMarker>
@@ -165,15 +186,17 @@ export default function TripMap({ analysis, selectedRouteId, onSelectRoute, show
       center={US_CENTER}
       zoom={4}
       zoomSnap={0.25}
+      zoomControl={false}
       className="size-full rounded-md"
       scrollWheelZoom
-      aria-label="Route map"
     >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         maxZoom={18}
       />
+      <ZoomControl position="bottomright" />
+      <ContainerA11y />
       <Viewport analysis={analysis} selectedRoute={selectedRoute} />
       {/* Panes are created once; their layers come and go. Heatmap below routes, checkpoints above. */}
       <Pane name="heatmap" style={{ zIndex: 350 }}>

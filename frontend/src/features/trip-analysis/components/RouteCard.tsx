@@ -49,7 +49,7 @@ export function RouteCard({ route, isRecommended, isSelected, onSelect, lineStyl
             </svg>
           )}
           {isRecommended && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-green-600 px-2 py-0.5 text-xs font-medium text-white">
+            <span className="inline-flex items-center gap-1 rounded-full bg-green-700 px-2 py-0.5 text-xs font-medium text-white">
               <Star aria-hidden className="size-3" /> Recommended
             </span>
           )}

@@ -5,8 +5,8 @@ Status values: `Not started` · `In progress` · `Done` · `Blocked`. IDs refer 
 
 | ID | Requirement | Implementation | Tests | Status | Open questions |
 |----|-------------|----------------|-------|--------|----------------|
-| G-1 | React frontend | `frontend/` | `frontend/src/**/*.test.tsx` | In progress | — |
-| G-2 | Django backend | `backend/` | `backend/apps/trips/tests/` | In progress | — |
+| G-1 | React frontend | `frontend/` | `frontend/src/**/*.test.tsx`, `frontend/e2e/*.spec.ts` | Done (deployment in M8) | — |
+| G-2 | Django backend | `backend/` | `backend/apps/trips/tests/` | Done (deployment in M8) | — |
 | IN-1/2 | Origin & destination | `backend/apps/trips/api/serializers.py` (backend, done); `frontend/src/features/trip-analysis/components/TripForm.tsx`, `PlaceAutocomplete.tsx` | `test_analyze.py`, `TripAnalysisPage.test.tsx`, `PlaceAutocomplete.test.tsx` | Done | — |
 | IN-3 | Departure date/time | `backend/apps/trips/api/serializers.py::validate_departure_time` (tz required, window A-15); `TripForm.tsx` + `utils/datetime.ts` (local time → explicit offset) | `test_analyze.py`, `utils.test.ts` | Done | — |
 | IN-4 | Load weight | `backend/apps/trips/api/serializers.py` (0 < w ≤ 200,000); `schemas/trip-form.ts` | `test_analyze.py`, `TripAnalysisPage.test.tsx` | Done | — |
@@ -17,12 +17,12 @@ Status values: `Not started` · `In progress` · `Done` · `Blocked`. IDs refer 
 | FR-3 | Risk calculation per checkpoint | `backend/apps/trips/domain/risk.py`, `backend/apps/trips/services/analysis_service.py` | `backend/apps/trips/tests/unit/test_risk.py`, `backend/apps/trips/tests/api/test_analyze.py` | Done | A-5, A-6 |
 | RK-1..4 | Ranking priorities | `backend/apps/trips/domain/ranking.py` | `backend/apps/trips/tests/unit/test_forecast_summary_ranking.py` | Done | A-7 (No Travel → ineligible, approved), A-8, A-9 |
 | FR-4 | Recommend best route | `backend/apps/trips/domain/ranking.py`, exposed in `backend/apps/trips/api/presenters.py`; shown by `RecommendationBanner.tsx` | `test_forecast_summary_ranking.py`, `test_analyze.py`, `Results.test.tsx` | Done | — |
-| FR-5a | All routes on map | `frontend/src/features/trip-analysis/components/map/TripMap.tsx` (`RouteLine`), `utils/map.ts::routeStyle` | `TripAnalysisPage.test.tsx` (selection sync), `map.test.ts`, live walkthrough; E2E (M7) | Done | — |
+| FR-5a | All routes on map | `frontend/src/features/trip-analysis/components/map/TripMap.tsx` (`RouteLine`), `utils/map.ts::routeStyle` | `TripAnalysisPage.test.tsx` (selection sync), `map.test.ts`, `e2e/trip-analysis.spec.ts` | Done | — |
 | FR-5b | Checkpoints on map | `frontend/src/features/trip-analysis/components/map/TripMap.tsx` (`CheckpointMarkers`), `CheckpointTable.tsx` | `MapDetails.test.tsx`, `TripAnalysisPage.test.tsx`, live walkthrough | Done | — |
 | FR-5c | Risk levels on map | `utils/map.ts::checkpointMarkerStyle`, `frontend/src/features/trip-analysis/components/RiskLegend.tsx` | `map.test.ts`, `MapDetails.test.tsx` | Done | — |
 | FR-5d | ETAs on map | `frontend/src/features/trip-analysis/components/CheckpointDetails.tsx` (popup), `CheckpointTable.tsx` | `MapDetails.test.tsx` | Done | — |
 | FR-5e | Route summaries | `frontend/src/features/trip-analysis/components/RouteComparison.tsx`, `RouteCard.tsx`, `RiskMilesBar.tsx` | `Results.test.tsx` | Done | — |
-| FR-6 | Corridor heatmap, 0–48 h slider | `backend/apps/trips/services/corridor_service.py`, heatmap frames in `analysis_service.py` (done); `map/TripMap.tsx` (`HeatmapLayer`), `ForecastSlider.tsx`, `MapPanel.tsx`, `utils/map.ts::heatmapLevelAt` | `test_analysis_service.py::test_heatmap_*`, `map.test.ts`, `TripAnalysisPage.test.tsx` (no request on slide); E2E (M7) | Done | A-11 |
+| FR-6 | Corridor heatmap, 0–48 h slider | `backend/apps/trips/services/corridor_service.py`, heatmap frames in `analysis_service.py` (done); `map/TripMap.tsx` (`HeatmapLayer`), `ForecastSlider.tsx`, `MapPanel.tsx`, `utils/map.ts::heatmapLevelAt` | `test_analysis_service.py::test_heatmap_*`, `map.test.ts`, `TripAnalysisPage.test.tsx` (no request on slide), `e2e/trip-analysis.spec.ts` (heatmap slider) | Done | A-11 |
 | — | Health endpoint | `backend/apps/trips/api/views.py::HealthView` | `backend/apps/trips/tests/api/test_health.py` | Done | — |
 | D-1 | GitHub repository | repo | — | In progress | Candidate creates the remote |
 | D-2 | Hosted application | Render + static host | manual verification | Not started | Candidate account access |

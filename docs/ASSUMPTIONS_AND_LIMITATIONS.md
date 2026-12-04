@@ -103,7 +103,16 @@ Live results (2026-12-05, free tier):
   for the slider hour, not lane-level conditions. Checkpoint markers show the forecast at each ETA;
   the heatmap shows every location at the same hour, so the two can legitimately differ.
 
-## 4a. Map tiles
+## 4a. Accessibility notes
+
+- Checked with an automated axe scan (WCAG 2.1 A/AA, no violations), a keyboard-only E2E journey and
+  manual review. Not tested with a physical screen reader (NVDA/VoiceOver); semantics follow ARIA
+  patterns (combobox, live status, labelled table) but have not been confirmed on real assistive tech.
+- Route lines and markers on the map are not keyboard-focusable (Leaflet SVG paths). The equivalent
+  keyboard path is the route cards (select a route) and the checkpoint table (details, "show on map");
+  map changes are announced through a live status region.
+
+## 4b. Map tiles
 
 - Base map tiles come from the public OpenStreetMap tile server with attribution. Its
   [usage policy](https://operations.osmfoundation.org/policies/tiles/) suits a low-traffic demo but not

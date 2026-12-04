@@ -24,7 +24,7 @@ code 15%, docs 5%.
 | M4 | Analysis service + corridor sampling + `POST /trips/analyze`, `GET /geocoding/search`; API tests; manual smoke test against real providers | 1.5 h | Real analysis of e.g. Chicago → Denver succeeds locally |
 | M5 | Frontend: API client, Zod schemas, TripForm + autocomplete, loading/error states, route comparison + recommendation | 2 h | Form → real results rendered; Vitest for form + states. **Done 1.75 h** (`@playwright/test` installed early for a live UI check; E2E suite still M7) |
 | M6 | Map: routes, selection sync, checkpoints + detail panel, legend; heatmap layer + 0–48 h slider (canvas, style-only updates) | 3 h | Smooth slider with hundreds of points; selection sync. **Done 1.75 h** (SVG renderer: ~190 cells update smoothly, canvas not needed) |
-| M7 | Playwright E2E (mocked API), responsive pass, accessibility (labels, non-colour cues) | 1.25 h | E2E green on desktop + mobile viewport |
+| M7 | Playwright E2E (mocked API), responsive pass, accessibility (labels, non-colour cues) | 1.25 h | E2E green on desktop + mobile viewport. **Done 1.25 h** (26 E2E incl. axe scan; `@axe-core/playwright` added as a dev dependency) |
 | M8 | Deploy (Render + static host), production config, README, final docs, submission checklist, Loom outline | 1.5 h | Public URL verified end-to-end |
 | | **Total** | **16 h** | |
 

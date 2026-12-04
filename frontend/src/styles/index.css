@@ -30,3 +30,13 @@ body {
 .leaflet-popup-content p {
   margin: 0;
 }
+/* Larger close target for touch (WCAG 2.5.8). */
+.leaflet-container a.leaflet-popup-close-button {
+  width: 32px;
+  height: 32px;
+  font-size: 22px;
+  line-height: 30px;
+}
+.leaflet-popup-content {
+  margin-right: 32px;
+}

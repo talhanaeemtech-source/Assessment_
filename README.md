@@ -54,4 +54,6 @@ npm run dev                      # http://localhost:5173 (proxies /api to :8000)
 cd backend && .venv/bin/pytest && .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/mypy .
 # frontend
 cd frontend && npm run typecheck && npm run lint && npm test && npm run build
+# frontend end-to-end (Playwright; API mocked with recorded responses, no backend or key needed)
+cd frontend && npx playwright install chromium && npm run test:e2e
 ```
