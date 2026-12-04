@@ -155,10 +155,15 @@ decision, not a rule from the brief.
 produced the maximum is reported as the "driving hazard".
 
 ### A-6 Missing weather data
-The brief is silent. **Decision:** a missing value is never treated as zero or as safe. If any hazard
-variable is missing, that hazard is `UNKNOWN`. The overall level is the maximum of the known hazards,
-flagged `partial`. If all three are missing, the overall level is `UNKNOWN` and its miles are reported as
-unknown-risk miles.
+The brief is silent. **Decision:** a missing value is never treated as zero or as safe. A missing,
+non-finite or negative value makes that hazard `UNKNOWN`. With incomplete data, the known hazards set a
+*minimum* level:
+- If the known maximum is Moderate or worse, overall = that level, flagged `data_complete: false`. It is a
+  confirmed lower bound.
+- If the known maximum is Low, or nothing is known, overall = `UNKNOWN`. Incomplete data can never produce
+  a "Low" (safe) result.
+
+`UNKNOWN` miles are reported separately and left out of the average risk score.
 
 ### A-7 No Travel in route ranking **(needs approval)**
 The ranking list (RK-1..4) never mentions No Travel miles. Applied literally, a route with 200 No Travel
@@ -170,6 +175,11 @@ labelled *not safe to travel*. If every route has No Travel segments, the recomm
 `NO_SAFE_ROUTE` and no route is presented as safe.
 
 Alternative considered: count No Travel miles as Severe miles. That loses information and was rejected.
+
+Recommendation statuses: `recommended` when the chosen route has only Low/Moderate miles;
+`recommended_with_caution` when it has any High, Severe or Unknown miles (the reason text says which);
+`no_safe_route` as above. The reason names the criterion that separated the winner from the runner-up,
+e.g. "fewest Severe miles (5.0 mi vs 10.0 mi on Route 1)".
 
 ### A-8 "Lowest average risk"
 The brief does not define a number for risk. **Decision:** use an ordinal score
