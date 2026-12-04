@@ -19,5 +19,7 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     css: false,
     include: ['src/**/*.test.{ts,tsx}'],
+    // Fixed zone so datetime/offset tests are deterministic on any machine or CI.
+    env: { TZ: 'America/Chicago' },
   },
 })
