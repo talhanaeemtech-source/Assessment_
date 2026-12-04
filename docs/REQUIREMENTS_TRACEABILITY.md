@@ -23,7 +23,7 @@ Status values: `Not started` · `In progress` · `Done` · `Blocked`. IDs refer 
 | FR-5d | ETAs on map | `CheckpointPanel.tsx` / marker tooltip | component tests | Not started | — |
 | FR-5e | Route summaries | `RouteComparison.tsx`, `RouteCard.tsx` | component tests | Not started | — |
 | FR-6 | Corridor heatmap, 0–48 h slider | `services/corridor_service.py`; `components/map/HeatmapLayer.tsx`, `ForecastSlider.tsx` | `test_corridor.py`, `ForecastSlider.test.tsx`, E2E | Not started | A-11 |
-| — | Health endpoint | `apps/trips/api/views.py::health` | `tests/api/test_health.py` | In progress | — |
+| — | Health endpoint | `backend/apps/trips/api/views.py::HealthView` | `backend/apps/trips/tests/api/test_health.py` | Done | — |
 | D-1 | GitHub repository | repo | — | In progress | Candidate creates the remote |
 | D-2 | Hosted application | Render + static host | manual verification | Not started | Candidate account access |
 | D-3 | Loom 5–10 min | `docs/LOOM_OUTLINE.md` | — | Not started | Candidate records |

@@ -37,8 +37,8 @@ Never cut: correct risk/ranking, ETA matching, slider, tests of the domain core.
 | Django, djangorestframework | Required stack, API layer |
 | django-cors-headers | Explicit CORS for the separately hosted SPA |
 | httpx | Timeouts, connection pooling, testable with respx |
-| gunicorn, whitenoise | Production WSGI server; static files for the DRF browsable API/admin |
-| *(dev)* pytest, pytest-django, respx, ruff, mypy, django-stubs, djangorestframework-stubs, time-machine | Tests, lint, types, frozen time |
+| gunicorn | Production WSGI server (JSON-only API, so no static-file middleware is needed) |
+| *(dev)* pytest, pytest-django, respx, ruff, mypy, django-stubs, djangorestframework-stubs | Tests, lint, types (the clock is injected, so no time-freezing library) |
 
 Pydantic is not used: domain models are frozen `dataclasses`, and DRF serializers validate at the edge.
 Adding Pydantic would duplicate validation.
@@ -51,7 +51,7 @@ Adding Pydantic would duplicate validation.
 | react-hook-form, zod, @hookform/resolvers | Form state + one schema for validation and types |
 | leaflet, react-leaflet | Map (decided) |
 | tailwindcss, shadcn/ui primitives (Radix: slider, select, popover), lucide-react, clsx, tailwind-merge, class-variance-authority | UI |
-| *(dev)* vitest, @testing-library/react, @testing-library/user-event, jsdom, @playwright/test, eslint, typescript-eslint | Tests and lint |
+| *(dev)* vitest, @testing-library/react, @testing-library/user-event, @testing-library/jest-dom, jsdom, @playwright/test, oxlint | Tests and lint (oxlint is the Vite template default: one fast dependency instead of the ESLint toolchain) |
 
 No heatmap plugin: `leaflet.heat` renders point **density**, not a forecast **value**, which would
 misrepresent the risk levels. Risk cells are drawn as colour-coded canvas markers instead.
