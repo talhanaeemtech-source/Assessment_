@@ -1,4 +1,5 @@
 import type { TripAnalysis } from '../types'
+import { routeStyle } from '../utils/map'
 import { RouteCard } from './RouteCard'
 
 interface RouteComparisonProps {
@@ -20,6 +21,7 @@ export function RouteComparison({ analysis, selectedRouteId, onSelectRoute }: Ro
           {count} distinct route{count === 1 ? '' : 's'} found{count < 3 ? ' (3 requested)' : ''}
         </span>
       </div>
+      <p className="text-xs text-slate-500">Select a route here or on the map to see its checkpoints.</p>
       {routes.map((route) => (
         <RouteCard
           key={route.id}
@@ -27,6 +29,7 @@ export function RouteComparison({ analysis, selectedRouteId, onSelectRoute }: Ro
           isRecommended={route.id === analysis.recommendation.route_id}
           isSelected={route.id === selectedRouteId}
           onSelect={onSelectRoute}
+          lineStyle={routeStyle(analysis.routes.indexOf(route))}
         />
       ))}
     </section>

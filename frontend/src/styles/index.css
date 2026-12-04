@@ -22,3 +22,11 @@ body,
 body {
   @apply bg-slate-50 font-sans text-slate-900 antialiased;
 }
+
+/* Leaflet popups: use the app font and drop Leaflet's default paragraph margins. */
+.leaflet-container {
+  font-family: inherit;
+}
+.leaflet-popup-content p {
+  margin: 0;
+}

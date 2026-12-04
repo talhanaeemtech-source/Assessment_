@@ -1,10 +1,30 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { jsonResponse, renderWithProviders } from '@/test/utils'
 
 import { makeAnalysis } from '../test/fixtures'
+import type { TripMapProps } from './map/TripMap'
 import { TripAnalysisPage } from './TripAnalysisPage'
+
+// Leaflet needs a real browser; the page test checks the props the map receives instead.
+// The map itself is covered by the live browser check (and E2E in M7).
+vi.mock('./map/TripMap', () => ({
+  default: (props: TripMapProps) => (
+    <div data-testid="trip-map">
+      <span data-testid="map-selected">{props.selectedRouteId ?? 'none'}</span>
+      <span data-testid="map-hour">{props.hour}</span>
+      <span data-testid="map-heatmap">{props.showHeatmap ? 'on' : 'off'}</span>
+      <span data-testid="map-focus">{props.checkpointFocus?.index ?? 'none'}</span>
+      <span data-testid="map-routes">{props.analysis?.routes.map((r) => r.id).join(',') ?? ''}</span>
+      {props.analysis?.routes.map((r) => (
+        <button key={r.id} type="button" onClick={() => props.onSelectRoute(r.id)}>
+          Map line {r.label}
+        </button>
+      ))}
+    </div>
+  ),
+}))
 
 type Handler = (url: URL, init?: RequestInit) => Response | Promise<Response>
 
@@ -149,5 +169,59 @@ describe('TripAnalysisPage', () => {
     await fillAndSubmit()
     expect(await screen.findByText('Partial forecast')).toBeVisible()
     expect(screen.getByText(/could not be retrieved for 3 of 120/)).toBeVisible()
+  })
+
+  it('keeps route cards and map selection in sync in both directions', async () => {
+    mockApi(() => jsonResponse(makeAnalysis()))
+    renderWithProviders(<TripAnalysisPage />)
+    await fillAndSubmit()
+    await screen.findByText('Recommended: Route 1')
+    expect(await screen.findByTestId('map-selected')).toHaveTextContent('route-1')
+    expect(screen.getByTestId('map-routes')).toHaveTextContent('route-1,route-3,route-2')
+
+    // card → map
+    await userEvent.click(within(screen.getByRole('article', { name: 'Route 3, rank 2' })).getByRole('button'))
+    expect(screen.getByTestId('map-selected')).toHaveTextContent('route-3')
+    expect(screen.getByText('Checkpoint details: Route 3')).toBeVisible()
+
+    // map → card
+    await userEvent.click(screen.getByRole('button', { name: 'Map line Route 2' }))
+    expect(within(screen.getByRole('article', { name: 'Route 2, rank 3' })).getByRole('button')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(within(screen.getByRole('article', { name: 'Route 3, rank 2' })).getByRole('button')).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+  })
+
+  it('filters the heatmap by slider hour without any new request', async () => {
+    const fetchSpy = mockApi(() => jsonResponse(makeAnalysis()))
+    renderWithProviders(<TripAnalysisPage />)
+    await fillAndSubmit()
+    await screen.findByText('Recommended: Route 1')
+    const requestsBefore = fetchSpy.mock.calls.length
+
+    const slider = screen.getByRole('slider', { name: /heatmap forecast hour/i })
+    fireEvent.change(slider, { target: { value: '36' } })
+    expect(await screen.findByTestId('map-hour')).toHaveTextContent('36')
+    fireEvent.change(slider, { target: { value: '48' } })
+    expect(screen.getByTestId('map-hour')).toHaveTextContent('48')
+    expect(fetchSpy.mock.calls.length).toBe(requestsBefore)
+
+    await userEvent.click(screen.getByRole('checkbox', { name: /weather heatmap/i }))
+    expect(screen.getByTestId('map-heatmap')).toHaveTextContent('off')
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument()
+  })
+
+  it('focuses a checkpoint on the map from the checkpoint table', async () => {
+    mockApi(() => jsonResponse(makeAnalysis()))
+    renderWithProviders(<TripAnalysisPage />)
+    await fillAndSubmit()
+    await screen.findByText('Recommended: Route 1')
+    await userEvent.click(screen.getByText('Checkpoint details: Route 1'))
+    await userEvent.click(screen.getByRole('button', { name: 'Show Checkpoint 1 on the map' }))
+    expect(await screen.findByTestId('map-focus')).toHaveTextContent('1')
   })
 })

@@ -3,6 +3,7 @@ import { AlertTriangle, Ban, Clock, Gauge, Star } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 import type { RouteAnalysis } from '../types'
+import type { RouteStyle } from '../utils/map'
 import { formatDuration, formatMiles } from '../utils/format'
 import { RISK_LABEL, ROUTE_SOURCE_LABEL } from '../utils/risk'
 import { RiskBadge } from './RiskBadge'
@@ -13,14 +14,17 @@ interface RouteCardProps {
   isRecommended: boolean
   isSelected: boolean
   onSelect: (routeId: string) => void
+  /** Line style of this route on the map, shown as a swatch so card and line are easy to match. */
+  lineStyle?: RouteStyle
 }
 
-export function RouteCard({ route, isRecommended, isSelected, onSelect }: RouteCardProps) {
+export function RouteCard({ route, isRecommended, isSelected, onSelect, lineStyle }: RouteCardProps) {
   const { summary } = route
   const incomplete = summary.unknown_miles > 0 || summary.incomplete_checkpoint_count > 0
 
   return (
     <article
+      id={`route-card-${route.id}`}
       aria-label={`${route.label}, rank ${route.rank}`}
       className={cn(
         'rounded-lg border bg-white shadow-sm transition-shadow',
@@ -39,6 +43,11 @@ export function RouteCard({ route, isRecommended, isSelected, onSelect }: RouteC
             {route.rank}
           </span>
           <h3 className="text-sm font-semibold text-slate-900">{route.label}</h3>
+          {lineStyle && (
+            <svg aria-hidden width="28" height="8" viewBox="0 0 28 8" className="shrink-0">
+              <line x1="2" y1="4" x2="26" y2="4" stroke={lineStyle.color} strokeWidth="4" strokeLinecap="round" strokeDasharray={lineStyle.dashArray} />
+            </svg>
+          )}
           {isRecommended && (
             <span className="inline-flex items-center gap-1 rounded-full bg-green-600 px-2 py-0.5 text-xs font-medium text-white">
               <Star aria-hidden className="size-3" /> Recommended

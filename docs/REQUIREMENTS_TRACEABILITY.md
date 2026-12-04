@@ -17,12 +17,12 @@ Status values: `Not started` · `In progress` · `Done` · `Blocked`. IDs refer 
 | FR-3 | Risk calculation per checkpoint | `backend/apps/trips/domain/risk.py`, `backend/apps/trips/services/analysis_service.py` | `backend/apps/trips/tests/unit/test_risk.py`, `backend/apps/trips/tests/api/test_analyze.py` | Done | A-5, A-6 |
 | RK-1..4 | Ranking priorities | `backend/apps/trips/domain/ranking.py` | `backend/apps/trips/tests/unit/test_forecast_summary_ranking.py` | Done | A-7 (No Travel → ineligible, approved), A-8, A-9 |
 | FR-4 | Recommend best route | `backend/apps/trips/domain/ranking.py`, exposed in `backend/apps/trips/api/presenters.py`; shown by `RecommendationBanner.tsx` | `test_forecast_summary_ranking.py`, `test_analyze.py`, `Results.test.tsx` | Done | — |
-| FR-5a | All routes on map | `components/map/RouteLayer.tsx` | `TripMap.test.tsx`, E2E | Not started | — |
-| FR-5b | Checkpoints on map | `components/map/CheckpointLayer.tsx` | E2E | Not started | — |
-| FR-5c | Risk levels on map | CheckpointLayer + `RiskLegend.tsx` | component tests | Not started | — |
-| FR-5d | ETAs on map | `CheckpointPanel.tsx` / marker tooltip | component tests | Not started | — |
-| FR-5e | Route summaries | `frontend/src/features/trip-analysis/components/RouteComparison.tsx`, `RouteCard.tsx`, `RiskMilesBar.tsx` | `Results.test.tsx` | Done (cards; map link in M6) | — |
-| FR-6 | Corridor heatmap, 0–48 h slider | `backend/apps/trips/services/corridor_service.py`, heatmap frames in `analysis_service.py` (done); `HeatmapLayer.tsx`, `ForecastSlider.tsx` (M6) | `test_analysis_service.py::test_heatmap_*`, E2E (M7) | In progress (backend done) | A-11 |
+| FR-5a | All routes on map | `frontend/src/features/trip-analysis/components/map/TripMap.tsx` (`RouteLine`), `utils/map.ts::routeStyle` | `TripAnalysisPage.test.tsx` (selection sync), `map.test.ts`, live walkthrough; E2E (M7) | Done | — |
+| FR-5b | Checkpoints on map | `frontend/src/features/trip-analysis/components/map/TripMap.tsx` (`CheckpointMarkers`), `CheckpointTable.tsx` | `MapDetails.test.tsx`, `TripAnalysisPage.test.tsx`, live walkthrough | Done | — |
+| FR-5c | Risk levels on map | `utils/map.ts::checkpointMarkerStyle`, `frontend/src/features/trip-analysis/components/RiskLegend.tsx` | `map.test.ts`, `MapDetails.test.tsx` | Done | — |
+| FR-5d | ETAs on map | `frontend/src/features/trip-analysis/components/CheckpointDetails.tsx` (popup), `CheckpointTable.tsx` | `MapDetails.test.tsx` | Done | — |
+| FR-5e | Route summaries | `frontend/src/features/trip-analysis/components/RouteComparison.tsx`, `RouteCard.tsx`, `RiskMilesBar.tsx` | `Results.test.tsx` | Done | — |
+| FR-6 | Corridor heatmap, 0–48 h slider | `backend/apps/trips/services/corridor_service.py`, heatmap frames in `analysis_service.py` (done); `map/TripMap.tsx` (`HeatmapLayer`), `ForecastSlider.tsx`, `MapPanel.tsx`, `utils/map.ts::heatmapLevelAt` | `test_analysis_service.py::test_heatmap_*`, `map.test.ts`, `TripAnalysisPage.test.tsx` (no request on slide); E2E (M7) | Done | A-11 |
 | — | Health endpoint | `backend/apps/trips/api/views.py::HealthView` | `backend/apps/trips/tests/api/test_health.py` | Done | — |
 | D-1 | GitHub repository | repo | — | In progress | Candidate creates the remote |
 | D-2 | Hosted application | Render + static host | manual verification | Not started | Candidate account access |

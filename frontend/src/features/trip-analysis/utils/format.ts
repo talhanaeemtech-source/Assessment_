@@ -31,3 +31,23 @@ export function formatDateTime(iso: string): string {
     timeZoneName: 'short',
   }).format(new Date(iso))
 }
+
+/** Weather values: `null` means the provider sent no data, shown as such (never as 0). */
+export function formatMph(mph: number | null): string {
+  return mph === null ? 'No data' : `${Math.round(mph)} mph`
+}
+
+export function formatRate(inPerHr: number | null): string {
+  return inPerHr === null ? 'No data' : `${inPerHr.toFixed(2)} in/h`
+}
+
+export function formatTemperature(f: number | null): string {
+  return f === null ? 'No data' : `${Math.round(f)} °F`
+}
+
+/** Short local time for compact tables, e.g. "Sat 6:00 PM". */
+export function formatShortDateTime(iso: string): string {
+  return new Intl.DateTimeFormat('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(
+    new Date(iso),
+  )
+}

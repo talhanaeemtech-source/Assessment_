@@ -98,6 +98,17 @@ Live results (2026-12-05, free tier):
 - HGV routing does not include vehicle dimensions, hazmat or permit restrictions.
 - Risk applies to the whole distance a checkpoint represents (midpoint attribution). Weather changes
   between checkpoints are not captured. A smaller interval gives finer resolution.
+- The corridor heatmap is coarse: points every max(15 mi, length/24) along each route plus ±20 mi
+  lateral offsets, snapped to a 0.1° grid and drawn as ~14 km circles. It shows the regional picture
+  for the slider hour, not lane-level conditions. Checkpoint markers show the forecast at each ETA;
+  the heatmap shows every location at the same hour, so the two can legitimately differ.
+
+## 4a. Map tiles
+
+- Base map tiles come from the public OpenStreetMap tile server with attribution. Its
+  [usage policy](https://operations.osmfoundation.org/policies/tiles/) suits a low-traffic demo but not
+  production traffic; a production build would use a commercial or self-hosted tile provider. No key
+  is needed and nothing about the trip is sent to the tile server beyond the tile coordinates.
 
 ## 5. Hosting constraints (to be verified at deployment time)
 
