@@ -1,0 +1,38 @@
+# Netlify configuration for the Vite/React frontend (static build).
+# The only build-time variable, VITE_API_BASE_URL, is set in the Netlify UI
+# (Site configuration -> Environment variables), e.g.
+#   VITE_API_BASE_URL = https://weather-routing-api.onrender.com/api/v1
+# It is a public URL, not a secret. API keys never reach the frontend.
+
+[build]
+  base = "frontend"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  # Playwright browsers are only needed for local/CI end-to-end tests.
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1"
+
+# Single-page app: serve index.html for any unknown path.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    # connect-src: the Render API. img-src: OpenStreetMap tiles. style-src needs
+    # 'unsafe-inline' because Leaflet positions map layers with inline styles.
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://*.onrender.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "geolocation=(), camera=(), microphone=()"
+
+# Hashed build assets never change, so cache them for a year.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

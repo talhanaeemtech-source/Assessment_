@@ -7,6 +7,7 @@ stateless: there is no database, no sessions and no authentication.
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -44,6 +45,10 @@ if not SECRET_KEY:
     SECRET_KEY = "insecure-development-only-key"  # noqa: S105 - only used with DEBUG=True
 
 ALLOWED_HOSTS = _env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1" if DEBUG else "")
+# Render sets this to the service's own hostname (e.g. my-api.onrender.com).
+_render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
+if _render_host and _render_host not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_render_host)
 
 INSTALLED_APPS = [
     "corsheaders",
@@ -81,9 +86,31 @@ USE_TZ = True
 DATA_UPLOAD_MAX_MEMORY_SIZE = 64 * 1024  # analysis requests are tiny
 
 # --- CORS -------------------------------------------------------------------
-CORS_ALLOWED_ORIGINS = _env_list(
-    "CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173" if DEBUG else ""
+_HTTPS_ORIGIN = re.compile(r"^https://[a-z0-9.-]+(:\d+)?$")
+_DEV_ORIGIN = re.compile(r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$")
+
+
+def validate_cors_origins(origins: list[str], *, debug: bool) -> list[str]:
+    """Exact origins only: no wildcards, paths or trailing slashes; HTTPS in production."""
+    for origin in origins:
+        allowed = _HTTPS_ORIGIN.match(origin) or (debug and _DEV_ORIGIN.match(origin))
+        if not allowed:
+            raise ImproperlyConfigured(
+                f"CORS_ALLOWED_ORIGINS entry {origin!r} must be an exact origin such as "
+                "https://your-site.netlify.app (https, no path, no wildcard)"
+            )
+    return origins
+
+
+CORS_ALLOWED_ORIGINS = validate_cors_origins(
+    _env_list(
+        "CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173" if DEBUG else ""
+    ),
+    debug=DEBUG,
 )
+# Never reflect arbitrary origins, and no cookies or credentials cross origins.
+CORS_ALLOW_ALL_ORIGINS = False
+CORS_ALLOW_CREDENTIALS = False
 CORS_ALLOW_METHODS = ["GET", "POST", "OPTIONS"]
 CORS_EXPOSE_HEADERS = ["X-Request-ID"]
 

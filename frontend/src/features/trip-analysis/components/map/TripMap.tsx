@@ -84,8 +84,9 @@ function RouteLine({
       )}
       <Polyline
         positions={route.geometry}
+        // className must be a constructor option: Leaflet ignores it in later setStyle() calls.
+        className={`route-line route-line-${route.id}`}
         pathOptions={{
-          className: `route-line route-line-${route.id}`,
           color: style.color,
           dashArray: isSelected ? undefined : style.dashArray,
           weight: isSelected ? 6 : 4,
@@ -98,7 +99,8 @@ function RouteLine({
       {/* Wide transparent hit area so thin lines are easy to click or tap. */}
       <Polyline
         positions={route.geometry}
-        pathOptions={{ className: `route-hit route-hit-${route.id}`, opacity: 0, weight: 18 }}
+        className={`route-hit route-hit-${route.id}`}
+        pathOptions={{ opacity: 0, weight: 18 }}
         eventHandlers={handlers}
       />
       {isRecommended && center && (
@@ -134,10 +136,8 @@ function CheckpointMarkers({ route, focus }: { route: RouteAnalysis; focus: Chec
             else markers.current.delete(cp.index)
           }}
           center={cp.position}
-          pathOptions={{
-            ...checkpointMarkerStyle(cp.risk.overall),
-            className: `checkpoint-marker checkpoint-${cp.index} checkpoint-level-${cp.risk.overall}`,
-          }}
+          className={`checkpoint-marker checkpoint-${cp.index} checkpoint-level-${cp.risk.overall}`}
+          pathOptions={checkpointMarkerStyle(cp.risk.overall)}
           radius={checkpointMarkerStyle(cp.risk.overall).radius}
         >
           <Tooltip direction="top" offset={[0, -6]}>

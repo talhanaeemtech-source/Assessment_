@@ -25,8 +25,8 @@ Status values: `Not started` · `In progress` · `Done` · `Blocked`. IDs refer 
 | FR-6 | Corridor heatmap, 0–48 h slider | `backend/apps/trips/services/corridor_service.py`, heatmap frames in `analysis_service.py` (done); `map/TripMap.tsx` (`HeatmapLayer`), `ForecastSlider.tsx`, `MapPanel.tsx`, `utils/map.ts::heatmapLevelAt` | `test_analysis_service.py::test_heatmap_*`, `map.test.ts`, `TripAnalysisPage.test.tsx` (no request on slide), `e2e/trip-analysis.spec.ts` (heatmap slider) | Done | A-11 |
 | — | Health endpoint | `backend/apps/trips/api/views.py::HealthView` | `backend/apps/trips/tests/api/test_health.py` | Done | — |
 | D-1 | GitHub repository | repo | — | In progress | Candidate creates the remote |
-| D-2 | Hosted application | Render + static host | manual verification | Not started | Candidate account access |
-| D-3 | Loom 5–10 min | `docs/LOOM_OUTLINE.md` | — | Not started | Candidate records |
+| D-2 | Hosted application | `render.yaml` (Render), `netlify.toml` (Netlify) | production rehearsal (gunicorn + CSP build); live smoke test after deploy | In progress (config ready, not deployed) | Candidate account access |
+| D-3 | Loom 5–10 min | `docs/LOOM_OUTLINE.md` | — | In progress (outline ready) | Candidate records |
 | — | Risk miles + reconciliation | `backend/apps/trips/domain/summary.py` | `backend/apps/trips/tests/unit/test_forecast_summary_ranking.py` | Done | A-10 |
 | IN-1/2 (support) | Place search for origin/destination | `backend/apps/trips/providers/geocoding/ors_provider.py` | `backend/apps/trips/tests/providers/test_ors_geocoding.py` | Done (adapter, endpoint, UI autocomplete) | — |
 | — | `POST /api/v1/trips/analyze/`, `GET /api/v1/geocoding/search/` | `backend/apps/trips/api/views.py`, `serializers.py`, `presenters.py`; contract in `docs/API.md` | `backend/apps/trips/tests/api/test_analyze.py` (36 tests) | Done | — |
