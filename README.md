@@ -14,8 +14,9 @@ Enter an origin, destination, departure time, load weight and checkpoint interva
    shortest time;
 5. shows routes, checkpoints and a 0–48 h corridor weather heatmap on an interactive map.
 
-> **Live demo:** not deployed yet. URLs will be added here once the Render and Netlify services
-> are live and tested.
+> **Live demo:
+Hosted application: https://weather-truck-routing-g3hk.netlify.app/
+Walkthrough video: https://www.awesomescreenshot.com/video/59056143?key=82ba6cfcc86b61da76919582127532ca
 
 ## Contents
 
